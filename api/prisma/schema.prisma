@@ -1,0 +1,175 @@
+// EVOSANCOM - E-Ticaret & Üretim Yönetim Sistemi
+// Proje Tanımına Uygun Esnek Veritabanı Tasarımı
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ==================== KULLANICI & YETKİLENDİRME ====================
+
+model Role {
+  id    Int    @id @default(autoincrement())
+  name  String @unique
+  users User[]
+}
+
+model User {
+  id           Int       @id @default(autoincrement())
+  email        String    @unique
+  password     String
+  fullName     String?
+  phone        String?
+  roleId       Int
+  role         Role      @relation(fields: [roleId], references: [id])
+  dealerId     Int?
+  dealer       Dealer?   @relation(fields: [dealerId], references: [id])
+  orders       Order[]
+  serviceTickets ServiceTicket[]
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+}
+
+// ==================== BAYİ ====================
+
+
+model Dealer {
+  id              Int      @id @default(autoincrement())
+  name            String
+  code            String   @unique
+  address         String?
+  city            String?
+  phone           String?
+  discountPercent Float    @default(0)  // Bayi iskonto oranı
+  salesQuota      Float    @default(0)  // İskonto için satış kotası
+  users           User[]
+  orders         Order[]
+}
+
+// ==================== ÜRÜN KATALOĞU ====================
+
+model ProductCategory {
+  id        Int      @id @default(autoincrement())
+  name      String   // Meşrubat Dolabı, Dondurma Dolabı, Endüstriyel Derin Dondurucu, Sağlık Dolapları
+  slug      String   @unique
+  basePrice Float    // m³ başına temel fiyat
+  products  Product[]
+}
+
+model Product {
+  id          Int             @id @default(autoincrement())
+  name        String
+  categoryId  Int             @default(1)
+  category    ProductCategory @relation(fields: [categoryId], references: [id])
+  basePrice   Float           @default(0)
+  stock       Int             @default(0)
+  items       OrderItem[]
+  createdAt   DateTime        @default(now())
+}
+
+// ==================== SİPARİŞ ====================
+
+enum OrderStatus {
+  CREATED          // Yeni sipariş
+  IN_PRODUCTION    // Üretime alındı
+  METAL_CUTTING    // 1. Metal Kesimi ve Delme
+  PAINTING         // 2. Boyama ve Kaplama
+  INSULATION       // 3. İzolasyon
+  ASSEMBLY         // 4. Montaj
+  FINAL_TESTS      // 5. Son Testler
+  READY            // Sevkiyat hazır
+  SHIPPED          // Gönderildi
+  DELIVERED        // Teslim edildi
+  CANCELLED        // İptal
+}
+
+model Order {
+  id              Int         @id @default(autoincrement())
+  orderNumber     String      @unique @default(cuid())
+  userId          Int
+  user            User        @relation(fields: [userId], references: [id])
+  dealerId        Int?
+  dealer          Dealer?     @relation(fields: [dealerId], references: [id], onDelete: SetNull)
+  status          OrderStatus @default(CREATED)
+  totalPrice      Float
+  discountPercent Float       @default(0)
+  widthMm         Int?        // Özel ölçü - En (mm)
+  heightMm        Int?        // Özel ölçü - Boy (mm)
+  depthMm         Int?        // Özel ölçü - Derinlik (mm)
+  estimatedDays   Int?        // Tahmini teslim süresi (gün)
+  items           OrderItem[]
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+}
+
+model OrderItem {
+  id        Int     @id @default(autoincrement())
+  orderId   Int
+  order     Order   @relation(fields: [orderId], references: [id])
+  productId Int
+  product   Product @relation(fields: [productId], references: [id])
+  quantity  Int
+  price     Float
+  widthMm   Int?
+  heightMm  Int?
+  depthMm   Int?
+}
+
+// ==================== TEKNİK SERVİS ====================
+
+enum ServiceTicketStatus {
+  PENDING       // Beklemede
+  PICKUP        // Teslim alındı
+  IN_REPAIR     // Onarımda
+  REPAIRED      // Onarıldı
+  UNREPAIRABLE  // Onarılamaz - yeni sipariş
+  SHIPPED       // Gönderildi
+  COMPLETED     // Tamamlandı
+}
+
+model ServiceTicket {
+  id              Int                 @id @default(autoincrement())
+  ticketNumber    String              @unique
+  userId          Int
+  user            User                @relation(fields: [userId], references: [id])
+  productModel    String
+  serialNumber    String?
+  description     String
+  status          ServiceTicketStatus @default(PENDING)
+  relatedOrderId  Int?                // Onarılamazsa oluşturulan yeni sipariş
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+}
+
+// ==================== GİDER RAPORU ====================
+
+model ExpenseCategory {
+  id       Int      @id @default(autoincrement())
+  name     String   @unique  // Çalışan Ödemeleri, Teknik Altyapı, Faturalar, Diğer
+  expenses Expense[]
+}
+
+model Expense {
+  id         Int            @id @default(autoincrement())
+  categoryId Int
+  category   ExpenseCategory @relation(fields: [categoryId], references: [id])
+  amount     Float
+  description String?
+  date       DateTime      @default(now())
+  createdAt  DateTime      @default(now())
+}
+
+// ==================== BİLDİRİM (Email/SMS) ====================
+
+model NotificationLog {
+  id         Int      @id @default(autoincrement())
+  orderId    Int?
+  userId     Int?
+  type       String   // EMAIL, SMS
+  content    String
+  sentAt     DateTime @default(now())
+}

@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EVOSANCOM — UML Diyagramı</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0e1a;
+    --surface: #111827;
+    --border: #1e2d45;
+    --primary: #3b82f6;
+    --accent: #60a5fa;
+    --green: #34d399;
+    --yellow: #fbbf24;
+    --pink: #f472b6;
+    --purple: #a78bfa;
+    --orange: #fb923c;
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --card-bg: #0f172a;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'JetBrains Mono', monospace;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 32px 24px;
+  }
+  .header {
+    text-align: center;
+    margin-bottom: 48px;
+  }
+  .header h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: 28px;
+    font-weight: 800;
+    color: var(--accent);
+    letter-spacing: 1px;
+  }
+  .header p {
+    color: var(--muted);
+    font-size: 12px;
+    margin-top: 6px;
+  }
+
+  /* TABS */
+  .tabs {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    margin-bottom: 40px;
+    flex-wrap: wrap;
+  }
+  .tab {
+    padding: 8px 20px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    font-family: 'Syne', sans-serif;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    background: var(--surface);
+    transition: all 0.2s;
+  }
+  .tab:hover { color: var(--text); border-color: var(--primary); }
+  .tab.active { background: var(--primary); color: white; border-color: var(--primary); }
+
+  .diagram { display: none; }
+  .diagram.active { display: block; }
+
+  /* CLASS DIAGRAM */
+  .classes-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 20px;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+  .class-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    transition: border-color 0.2s, transform 0.2s;
+  }
+  .class-card:hover {
+    border-color: var(--primary);
+    transform: translateY(-2px);
+  }
+  .class-header {
+    padding: 12px 16px;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .class-header .tag {
+    font-size: 10px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 400;
+  }
+  .class-body { padding: 0 16px 14px; }
+  .field {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+    font-size: 12px;
+  }
+  .field:last-child { border-bottom: none; }
+  .field-type { color: var(--accent); font-size: 11px; min-width: 60px; }
+  .field-name { color: var(--text); }
+  .field-pk { color: var(--yellow); font-size: 10px; }
+  .field-fk { color: var(--pink); font-size: 10px; }
+  .field-opt { color: var(--muted); font-size: 10px; }
+  .relations {
+    padding: 10px 16px 14px;
+    border-top: 1px solid var(--border);
+  }
+  .relation {
+    font-size: 11px;
+    color: var(--muted);
+    padding: 3px 0;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .relation-arrow { color: var(--green); }
+
+  /* FLOW DIAGRAM */
+  .flow-wrap {
+    max-width: 900px;
+    margin: 0 auto;
+  }
+  .flow-section {
+    margin-bottom: 36px;
+  }
+  .flow-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 16px;
+  }
+  .flow-row {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .flow-node {
+    padding: 10px 18px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    border: 1px solid;
+    white-space: nowrap;
+  }
+  .flow-arrow {
+    color: var(--muted);
+    font-size: 16px;
+    padding: 0 4px;
+  }
+  .flow-desc {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 8px;
+    padding-left: 4px;
+  }
+
+  /* ROLE DIAGRAM */
+  .roles-wrap {
+    max-width: 1000px;
+    margin: 0 auto;
+  }
+  .roles-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 16px;
+  }
+  .role-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    transition: border-color 0.2s;
+  }
+  .role-card:hover { border-color: var(--primary); }
+  .role-name {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 15px;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .role-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .access-item {
+    font-size: 11px;
+    padding: 4px 0;
+    color: var(--muted);
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .access-item:last-child { border-bottom: none; }
+  .access-item .check { color: var(--green); }
+  .access-item .page { color: var(--text); }
+
+  /* ARCH DIAGRAM */
+  .arch-wrap {
+    max-width: 800px;
+    margin: 0 auto;
+  }
+  .arch-layer {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    margin-bottom: 8px;
+    overflow: hidden;
+  }
+  .arch-layer-title {
+    padding: 10px 20px;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    border-bottom: 1px solid var(--border);
+  }
+  .arch-layer-items {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 16px 20px;
+  }
+  .arch-item {
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    border: 1px solid;
+  }
+  .arch-connector {
+    text-align: center;
+    color: var(--muted);
+    font-size: 20px;
+    margin: 4px 0;
+  }
+
+  .legend {
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+    margin-bottom: 24px;
+    padding: 12px 16px;
+    background: var(--surface);
+    border-radius: 8px;
+    font-size: 11px;
+    max-width: 1200px;
+    margin: 0 auto 24px;
+  }
+  .legend-item { display: flex; align-items: center; gap: 6px; color: var(--muted); }
+  .legend-dot { width: 8px; height: 8px; border-radius: 50%; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>EVOSANCOM</h1>
+  <p>Sistem UML Diyagramları — Veritabanı • Akış • Roller • Mimari</p>
+</div>
+
+<div class="tabs">
+  <div class="tab active" onclick="showTab('db')">Veritabanı (Class)</div>
+  <div class="tab" onclick="showTab('flow')">Üretim Akışı</div>
+  <div class="tab" onclick="showTab('roles')">Rol & Erişim</div>
+  <div class="tab" onclick="showTab('arch')">Sistem Mimarisi</div>
+</div>
+
+<!-- VERİTABANI CLASS DİYAGRAMI -->
+<div class="diagram active" id="tab-db">
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot" style="background:#fbbf24"></div> PK — Primary Key</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#f472b6"></div> FK — Foreign Key</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#64748b"></div> ? — Opsiyonel</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#34d399"></div> İlişki</div>
+  </div>
+  <div class="classes-grid">
+
+    <!-- Role -->
+    <div class="class-card">
+      <div class="class-header" style="background: linear-gradient(135deg, #1e3a5f, #162d4a);">
+        <span>Role</span>
+        <span class="tag" style="background:#1e3a5f; color:#93c5fd;">model</span>
+      </div>
+      <div class="class-body">
+        <div class="field"><span class="field-pk">PK</span><span class="field-type">Int</span><span class="field-name">id</span></div>
+        <div class="field"><span class="field-opt"></span><span class="field-type">String</span><span class="field-name">name</span></div>
+      </div>
+      <div class="relations">
+        <div class="relation"><span class="relation-arrow">→</span> User[] (1:N)</div>
+      </div>
+    </div>
+
+    <!-- User -->
+    <div class="class-card">
+      <div class="class-header" style="background: linear-gradient(135deg, #1e4d8c, #1e3a5f);">
+        <span>User</span>
+        <span class="tag" style="background:#1e4d8c; color:#93c5fd;">model</span>
+      </div>
+      <div class="class-body">
+        <div class="field"><span class="field-pk">PK</span><span class="field-type">Int</span><span class="field-name">id</span></div>
+        <div class="field"><span class="field-opt"></span><span class="field-type">String</span><span class="field-name">email</span></div>
+        <div class="field"><span class="field-opt"></span><span class="field-type">String</span><span class="field-name">password</span></div>
+        <div class="field"><span class="field-opt">?</span><span class="field-type">String</span><span class="field-name">fullName</span></div>
+        <div class="field"><span class="field-opt">?</span><span class="field-type">String</span><span class="field-name">phone</span></div>
+        <div class="field"><span class="field-fk">FK</span><span class="field-type">Int</span><span class="field-name">roleId</span></div>
+        <div class="field"><span class="field-fk">FK?</span><span class="field-type">Int</span><span class="field-name">dealerId</span></div>
+      </div>
+      <div class="relations">
+        <div class="relation"><span class="relation-arrow">→</span> Role (N:1)</div>
+        <div class="relation"><span class="relation-arrow">→</span> Dealer? (N:1)</div>
+        <div class="relation"><span class="relation-arrow">→</span> Order[] (1:N)</div>
+        <div class="relation"><span class="relation-arrow">→</span> ServiceTicket[] (1:N)</div>
+      </div>
+    </div>
+
+    <!-- Dealer -->
+    <div class="class-card">
+      <div class="class-header" style="background: linear-gradient(135deg, #065f46, #064e3b);">
+        <span>Dealer</span>
+        <span class="tag" style="background:#065f46; color:#6ee7b7;">model</span>
+      </div>
+      <div class="class-body">
+        <div class="field"><span class="field-pk">PK</span><span class="field-type">Int</span><span class="field-name">id</span></div>
+        <div class="field"><span class="field-opt"></span><span class="field-type">String</span><span class="field-name">name</span></div>
+        <div class="field"><span class="field-opt"></span><span class="field-type">String</span><span class="field-name">code</span></div>
+        <div class="field"><span class="field-opt"></span><span class="field-type">Float</span><span class="field-name">discountPercent</span></div>
+        <div class="field"><span class="field-opt"></span><span class="field-type">Float</span><span class="field-name">salesQuota</span></div>
+        <div class="field"><span class="field-opt">?</span><span class="field-type">String</span><span class="field-name">city</span></div>
+      </div>
+      <div class="relations">
+        <div class="relation"><span class="relation-arrow">→</span> User[] (1:N)</div>
+        <div class="relation"><span class="relation-arrow">→</span> Order[] (1:N)</div>
+      </div>
+    </div>
+
+    <!-- Product -->
+    <div class="class-card">
+      <div class="class-header" style="background: linear-gradient(135deg, #6d28d9, #5b21b6);">
+        <span>Product</span>
+        <span class="tag" style="background:#6d28d9; color:#ddd6fe;">model</span>
+      </div>
+      <div class="class-body">
+        <div class="field"><span class="field-pk">PK</span><span class="field-type">Int</span><span class="field-name">id</span></div>
+        <div class="field"><span class="field-opt"></span><span class="field-type">String</span><span class="field-name">name</span></div>
+        <div class="field"><span class="field-opt">?</span><span class="field-type">String</span><span class="field-name">description</span></div>
+        <div class="field"><span class="field-opt"></span><span class="field-type">Float</span><span class="field-name">basePrice</span></div>
+        <div class="field"><span class="field-opt"></span><span class="field-type">Float</span><span class="field-name">pricePerCm3</span></div>
+        <div class="field"><span class="field-opt"></span><span class="field-type">Int</span><span class="field-name">stock</span></div>
+        <div class="field"><span class="field-fk">FK</span><span class="field-type">Int</span><span class="field-name">categoryId</span></div>
+      </div>
+      <div class="relations">
+        <div class="relation"><span class="relation-arrow">→</span> ProductCategory (N:1)</div>
+        <div class="relation"><span class="relation-arrow">→</span> OrderItem[] (1:N)</div>
+      </div>
+    </div>
+
+    <!-- ProductCategory -->
+    <div class="class-card">
+      <div class="class-header" style="background: linear-gradient(135deg, #7c3aed, #6d28d9);">
+        <span>ProductCategory</span>
+        <span class="tag" style="background:#7c3aed; color:#ddd6fe;">model</span>
+      </div>
+      <div class="class-body">
+        <div class="field"><span class="field-pk">PK</span><span class="field-type">Int</span><span class="field-name">id</span></div>
+        <div class="field"><span class="field-opt"></span><span class="field-type">String</span><span class="field-name">name</span></div>
+        <div class="field"><span class="field-opt">?</span><span class="field-type">String</span><span class="field-name">description</span></div>
+      </div>
+      <div class="relations">
+        <div class="relation"><span class="relation-arrow">→</span> Product[] (1:N)</div>
+      </div>
+    </div>
+
+    <!-- Order -->
+    <div class="class-card">
+      <div class="class-header" style="background: linear-gradient(135deg, #b45309, #92400e);">
+        <span>Order</span>
+        <span class="tag" style="background:#b45309; color:#fde68a;">model</span>
+      </div>
+      <div class="class-body">
+        <div class="field"><span class="field-pk">PK</span><span class="field-type">Int</span><span class="field-name">id</span></div>
+        <div class="field"><span class="field-opt"></span><span class="field-type">String</span><span class="field-name">orderNumber</span></div>
+        <div class="field"><span class="field-opt"></span><span class="field-type">String</span><span class="field-name">status</span></div>
+        <div class="field"><span class="field-opt"></span><span class="field-type">Float</span><span class="field-name">totalPrice</span></div>
+        <div class="field"><span class="field-opt"></span><span class="field-type">Float</span><span class="field-name">discountPercent</span></div>
+        <div class="field"><span class="field-opt">?</span><span class="field-type">Int</span><span class="field-name">widthMm</span></div>
+        <div class="field"><span class="field-opt">?</span><span class="field-type">Int</span><span class="field-name">heightMm</span></div>
+        <div class="field"><span class="field-opt">?</span><span class="field-type">Int</span><span class="field-name">depthMm</span></div>
+        <div class="field"><span class="field-fk">FK</span><span class="field-type">Int</span><span class="field-name">userId</span></div>
+        <div class="field"><span class="field-fk">FK?</span><span class="field-type">Int</span><span class="field-name">dealerId</span></div>
+        <div class="field"><span class="field-opt"></span><span class="field-type">DateTime</span><span class="field-name">createdAt</span></div>
+      </div>
+      <div class="relations">
+        <div class="relation"><span class="relation-arrow">→</span> User (N:1)</div>
+        <div class="relation"><span class="relation-arrow">→</span> Dealer? (N:1)</div>
+        <div class="relation"><span class="relation-arrow">→</span> OrderItem[] (1:N)</div>
+      </div>
+    </div>
+
+    <!-- OrderItem -->
+    <div class="class-card">
+      <div class="class-header" style="background: linear-gradient(135deg, #c2410c, #b45309);">
+        <span>OrderItem</span>
+        <span class="tag" style="background:#c2410c; color:#fed7aa;">model</span>
+      </div>
+      <div class="class-body">
+        <div class="field"><span class="field-pk">PK</span><span class="field-type">Int</span><span class="field-name">id</span></div>
+        <div class="field"><span class="field-fk">FK</span><span class="field-type">Int</span><span class="field-name">orderId</span></div>
+        <div class="field"><span class="field-fk">FK</span><span class="field-type">Int</span><span class="field-name">productId</span></div>
+        <div class="field"><span class="field-opt"></span><span class="field-type">Int</span><span class="field-name">quantity</span></div>
+        <div class="field"><span class="field-opt"></span><span class="field-type">Float</span><span class="field-name">price</span></div>
+        <div class="field"><span class="field-opt">?</span><span class="field-type">Int</span><span class="field-name">widthMm</span></div>
+        <div class="field"><span class="field-opt">?</span><span class="field-type">Int</span><span class="field-name">heightMm</span></div>
+        <div class="field"><span class="field-opt">?</span><span class="field-type">Int</span><span class="field-name">depthMm</span></div>
+      </div>
+      <div class="relations">
+        <div class="relation"><span class="relation-arrow">→</span> Order (N:1)</div>
+        <div class="relation"><span class="relation-arrow">→</span> Product (N:1)</div>
+      </div>
+    </div>
+
+    <!-- ServiceTicket -->
+    <div class="class-card">
+      <div class="class-header" style="background: linear-gradient(135deg, #be185d, #9d174d);">
+        <span>ServiceTicket</span>
+        <span class="tag" style="background:#be185d; color:#fbcfe8;">model</span>
+      </div>
+      <div class="class-body">
+        <div class="field"><span class="field-pk">PK</span><span class="field-type">Int</span><span class="field-name">id</span></div>
+        <div class="field"><span class="field-opt"></span><span class="field-type">String</span><span class="field-name">ticketNumber</span></div>
+        <div class="field"><span class="field-opt"></span><span class="field-type">String</span><span class="field-name">status</span></div>
+        <div class="field"><span class="field-opt">?</span><span class="field-type">String</span><span class="field-name">productModel</span></div>
+        <div class="field"><span class="field-opt">?</span><span class="field-type">String</span><span class="field-name">description</span></div>
+        <div class="field"><span class="field-fk">FK</span><span class="field-type">Int</span><span class="field-name">userId</span></div>
+        <div class="field"><span class="field-opt"></span><span class="field-type">DateTime</span><span class="field-name">createdAt</span></div>
+      </div>
+      <div class="relations">
+        <div class="relation"><span class="relation-arrow">→</span> User (N:1)</div>
+      </div>
+    </div>
+
+    <!-- Expense -->
+    <div class="class-card">
+      <div class="class-header" style="background: linear-gradient(135deg, #0f766e, #0d5c56);">
+        <span>Expense</span>
+        <span class="tag" style="background:#0f766e; color:#99f6e4;">model</span>
+      </div>
+      <div class="class-body">
+        <div class="field"><span class="field-pk">PK</span><span class="field-type">Int</span><span class="field-name">id</span></div>
+        <div class="field"><span class="field-opt"></span><span class="field-type">String</span><span class="field-name">description</span></div>
+        <div class="field"><span class="field-opt"></span><span class="field-type">Float</span><span class="field-name">amount</span></div>
+        <div class="field"><span class="field-opt"></span><span class="field-type">DateTime</span><span class="field-name">date</span></div>
+        <div class="field"><span class="field-fk">FK</span><span class="field-type">Int</span><span class="field-name">categoryId</span></div>
+      </div>
+      <div class="relations">
+        <div class="relation"><span class="relation-arrow">→</span> ExpenseCategory (N:1)</div>
+      </div>
+    </div>
+
+    <!-- ExpenseCategory -->
+    <div class="class-card">
+      <div class="class-header" style="background: linear-gradient(135deg, #0e7490, #0c4a6e);">
+        <span>ExpenseCategory</span>
+        <span class="tag" style="background:#0e7490; color:#a5f3fc;">model</span>
+      </div>
+      <div class="class-body">
+        <div class="field"><span class="field-pk">PK</span><span class="field-type">Int</span><span class="field-name">id</span></div>
+        <div class="field"><span class="field-opt"></span><span class="field-type">String</span><span class="field-name">name</span></div>
+      </div>
+      <div class="relations">
+        <div class="relation"><span class="relation-arrow">→</span> Expense[] (1:N)</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ÜRETİM AKIŞ DİYAGRAMI -->
+<div class="diagram" id="tab-flow">
+  <div class="flow-wrap">
+
+    <div class="flow-section">
+      <div class="flow-title">Sipariş Yaşam Döngüsü</div>
+      <div class="flow-row">
+        <div class="flow-node" style="background:#1e3a5f22; border-color:#3b82f6; color:#93c5fd;">CREATED</div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-node" style="background:#b4530922; border-color:#f59e0b; color:#fbbf24;">METAL_CUTTING</div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-node" style="background:#6d28d922; border-color:#a78bfa; color:#c4b5fd;">PAINTING</div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-node" style="background:#06558822; border-color:#22d3ee; color:#67e8f9;">INSULATION</div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-node" style="background:#be185d22; border-color:#f472b6; color:#f9a8d4;">ASSEMBLY</div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-node" style="background:#06552222; border-color:#34d399; color:#6ee7b7;">FINAL_TESTS</div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-node" style="background:#1e3a5f44; border-color:#60a5fa; color:#bfdbfe;">READY</div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-node" style="background:#06474722; border-color:#2dd4bf; color:#99f6e4;">SHIPPED</div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-node" style="background:#16512422; border-color:#4ade80; color:#86efac;">DELIVERED</div>
+      </div>
+      <div class="flow-desc">Her aşama /api/orders/:id/next-station ile ilerler. Geri almak için /prev-station kullanılır.</div>
+    </div>
+
+    <div class="flow-section">
+      <div class="flow-title">Login Akışı</div>
+      <div class="flow-row">
+        <div class="flow-node" style="background:#1e1e2e; border-color:#64748b; color:#94a3b8;">Kullanıcı</div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-node" style="background:#1e3a5f22; border-color:#3b82f6; color:#93c5fd;">login.html</div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-node" style="background:#b4530922; border-color:#f59e0b; color:#fbbf24;">POST /api/auth/login</div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-node" style="background:#06552222; border-color:#34d399; color:#6ee7b7;">JWT Token</div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-node" style="background:#1e3a5f22; border-color:#3b82f6; color:#93c5fd;">localStorage</div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-node" style="background:#6d28d922; border-color:#a78bfa; color:#c4b5fd;">dashboard.html</div>
+      </div>
+      <div class="flow-desc">Token her API isteğinde Authorization header'ında gönderilir.</div>
+    </div>
+
+    <div class="flow-section">
+      <div class="flow-title">Sipariş Oluşturma Akışı</div>
+      <div class="flow-row">
+        <div class="flow-node" style="background:#1e1e2e; border-color:#64748b; color:#94a3b8;">portal.html</div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-node" style="background:#b4530922; border-color:#f59e0b; color:#fbbf24;">Ölçü Gir</div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-node" style="background:#06552222; border-color:#34d399; color:#6ee7b7;">Fiyat Hesapla</div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-node" style="background:#1e3a5f22; border-color:#3b82f6; color:#93c5fd;">POST /api/orders</div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-node" style="background:#6d28d922; border-color:#a78bfa; color:#c4b5fd;">DB'ye Kaydet</div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-node" style="background:#06552222; border-color:#34d399; color:#6ee7b7;">status: CREATED</div>
+      </div>
+    </div>
+
+    <div class="flow-section">
+      <div class="flow-title">API İstek Akışı</div>
+      <div class="flow-row">
+        <div class="flow-node" style="background:#1e1e2e; border-color:#64748b; color:#94a3b8;">Frontend</div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-node" style="background:#b4530922; border-color:#f59e0b; color:#fbbf24;">apiFetch()</div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-node" style="background:#1e3a5f22; border-color:#3b82f6; color:#93c5fd;">Express Router</div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-node" style="background:#be185d22; border-color:#f472b6; color:#f9a8d4;">authenticateToken</div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-node" style="background:#06474722; border-color:#2dd4bf; color:#99f6e4;">requireRole?</div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-node" style="background:#6d28d922; border-color:#a78bfa; color:#c4b5fd;">Prisma Query</div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-node" style="background:#06552222; border-color:#34d399; color:#6ee7b7;">JSON Response</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ROL ERİŞİM DİYAGRAMI -->
+<div class="diagram" id="tab-roles">
+  <div class="roles-wrap">
+    <div class="roles-grid">
+
+      <div class="role-card" style="border-color: #3b82f688;">
+        <div class="role-name" style="color:#60a5fa;">
+          <div class="role-dot" style="background:#3b82f6;"></div>
+          Fabrika Müdürü
+        </div>
+        <div class="access-item"><span class="check">✓</span><span class="page">Dashboard</span></div>
+        <div class="access-item"><span class="check">✓</span><span class="page">Müşteri Portalı</span></div>
+        <div class="access-item"><span class="check">✓</span><span class="page">Saha Terminali</span></div>
+        <div class="access-item"><span class="check">✓</span><span class="page">Depo Yönetimi</span></div>
+        <div class="access-item"><span class="check">✓</span><span class="page">Raporlar</span></div>
+        <div class="access-item"><span class="check">✓</span><span class="page">Muhasebe</span></div>
+        <div class="access-item"><span class="check">✓</span><span class="page">Ürün Yönetimi</span></div>
+        <div class="access-item"><span class="check">✓</span><span class="page">Teknik Servis</span></div>
+      </div>
+
+      <div class="role-card" style="border-color: #34d39988;">
+        <div class="role-name" style="color:#34d399;">
+          <div class="role-dot" style="background:#34d399;"></div>
+          Bayi
+        </div>
+        <div class="access-item"><span class="check">✓</span><span class="page">Müşteri / Bayi Portalı</span></div>
+        <div class="access-item"><span class="check">✓</span><span class="page">Özel Ölçü Sipariş</span></div>
+        <div class="access-item"><span class="check">✓</span><span class="page">Teknik Servis</span></div>
+        <div class="access-item" style="opacity:0.3;"><span>✗</span><span class="page">Dashboard</span></div>
+        <div class="access-item" style="opacity:0.3;"><span>✗</span><span class="page">Muhasebe</span></div>
+        <div class="access-item" style="opacity:0.3;"><span>✗</span><span class="page">Ürün Yönetimi</span></div>
+      </div>
+
+      <div class="role-card" style="border-color: #a78bfa88;">
+        <div class="role-name" style="color:#a78bfa;">
+          <div class="role-dot" style="background:#a78bfa;"></div>
+          Müşteri
+        </div>
+        <div class="access-item"><span class="check">✓</span><span class="page">Müşteri Portalı</span></div>
+        <div class="access-item"><span class="check">✓</span><span class="page">Özel Ölçü Sipariş</span></div>
+        <div class="access-item"><span class="check">✓</span><span class="page">Teknik Servis</span></div>
+        <div class="access-item" style="opacity:0.3;"><span>✗</span><span class="page">Bayi İndirimi Yok</span></div>
+        <div class="access-item" style="opacity:0.3;"><span>✗</span><span class="page">Dashboard</span></div>
+      </div>
+
+      <div class="role-card" style="border-color: #fbbf2488;">
+        <div class="role-name" style="color:#fbbf24;">
+          <div class="role-dot" style="background:#fbbf24;"></div>
+          Üretim
+        </div>
+        <div class="access-item"><span class="check">✓</span><span class="page">Dashboard</span></div>
+        <div class="access-item"><span class="check">✓</span><span class="page">Saha Terminali</span></div>
+        <div class="access-item" style="opacity:0.3;"><span>✗</span><span class="page">Muhasebe</span></div>
+        <div class="access-item" style="opacity:0.3;"><span>✗</span><span class="page">Raporlar</span></div>
+      </div>
+
+      <div class="role-card" style="border-color: #fb923c88;">
+        <div class="role-name" style="color:#fb923c;">
+          <div class="role-dot" style="background:#fb923c;"></div>
+          Depo
+        </div>
+        <div class="access-item"><span class="check">✓</span><span class="page">Dashboard</span></div>
+        <div class="access-item"><span class="check">✓</span><span class="page">Saha Terminali</span></div>
+        <div class="access-item"><span class="check">✓</span><span class="page">Depo Yönetimi</span></div>
+        <div class="access-item" style="opacity:0.3;"><span>✗</span><span class="page">Muhasebe</span></div>
+      </div>
+
+      <div class="role-card" style="border-color: #f472b688;">
+        <div class="role-name" style="color:#f472b6;">
+          <div class="role-dot" style="background:#f472b6;"></div>
+          Muhasebe
+        </div>
+        <div class="access-item"><span class="check">✓</span><span class="page">Raporlar</span></div>
+        <div class="access-item"><span class="check">✓</span><span class="page">Muhasebe</span></div>
+        <div class="access-item" style="opacity:0.3;"><span>✗</span><span class="page">Üretim Sayfaları</span></div>
+        <div class="access-item" style="opacity:0.3;"><span>✗</span><span class="page">Sipariş İşlemleri</span></div>
+      </div>
+
+      <div class="role-card" style="border-color: #67e8f988;">
+        <div class="role-name" style="color:#67e8f9;">
+          <div class="role-dot" style="background:#67e8f9;"></div>
+          Teknik Servis
+        </div>
+        <div class="access-item"><span class="check">✓</span><span class="page">Teknik Servis</span></div>
+        <div class="access-item" style="opacity:0.3;"><span>✗</span><span class="page">Diğer Tüm Sayfalar</span></div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- MİMARİ DİYAGRAMI -->
+<div class="diagram" id="tab-arch">
+  <div class="arch-wrap">
+
+    <div class="arch-layer">
+      <div class="arch-layer-title" style="color:#93c5fd;">Kullanıcı Katmanı (Client)</div>
+      <div class="arch-layer-items">
+        <div class="arch-item" style="background:#1e3a5f22; border-color:#3b82f6; color:#93c5fd;">Tarayıcı</div>
+        <div class="arch-item" style="background:#1e3a5f22; border-color:#3b82f6; color:#93c5fd;">HTML / CSS / JS</div>
+        <div class="arch-item" style="background:#1e3a5f22; border-color:#3b82f6; color:#93c5fd;">web/js/auth.js</div>
+        <div class="arch-item" style="background:#1e3a5f22; border-color:#3b82f6; color:#93c5fd;">localStorage (Token)</div>
+      </div>
+    </div>
+
+    <div class="arch-connector">↕</div>
+
+    <div class="arch-layer">
+      <div class="arch-layer-title" style="color:#fbbf24;">API Katmanı (Express.js)</div>
+      <div class="arch-layer-items">
+        <div class="arch-item" style="background:#b4530922; border-color:#f59e0b; color:#fbbf24;">index.js (Sunucu)</div>
+        <div class="arch-item" style="background:#b4530922; border-color:#f59e0b; color:#fbbf24;">middleware/auth.js</div>
+        <div class="arch-item" style="background:#b4530922; border-color:#f59e0b; color:#fbbf24;">middleware/roleCheck.js</div>
+        <div class="arch-item" style="background:#b4530922; border-color:#f59e0b; color:#fbbf24;">routes/auth.js</div>
+        <div class="arch-item" style="background:#b4530922; border-color:#f59e0b; color:#fbbf24;">routes/orders.js</div>
+        <div class="arch-item" style="background:#b4530922; border-color:#f59e0b; color:#fbbf24;">routes/products.js</div>
+        <div class="arch-item" style="background:#b4530922; border-color:#f59e0b; color:#fbbf24;">routes/reports.js</div>
+        <div class="arch-item" style="background:#b4530922; border-color:#f59e0b; color:#fbbf24;">routes/service.js</div>
+      </div>
+    </div>
+
+    <div class="arch-connector">↕</div>
+
+    <div class="arch-layer">
+      <div class="arch-layer-title" style="color:#c4b5fd;">ORM Katmanı (Prisma)</div>
+      <div class="arch-layer-items">
+        <div class="arch-item" style="background:#6d28d922; border-color:#a78bfa; color:#c4b5fd;">schema.prisma</div>
+        <div class="arch-item" style="background:#6d28d922; border-color:#a78bfa; color:#c4b5fd;">Prisma Client</div>
+        <div class="arch-item" style="background:#6d28d922; border-color:#a78bfa; color:#c4b5fd;">migrations/</div>
+      </div>
+    </div>
+
+    <div class="arch-connector">↕</div>
+
+    <div class="arch-layer">
+      <div class="arch-layer-title" style="color:#6ee7b7;">Veri Katmanı (PostgreSQL + Docker)</div>
+      <div class="arch-layer-items">
+        <div class="arch-item" style="background:#06552222; border-color:#34d399; color:#6ee7b7;">PostgreSQL</div>
+        <div class="arch-item" style="background:#06552222; border-color:#34d399; color:#6ee7b7;">Docker Container</div>
+        <div class="arch-item" style="background:#06552222; border-color:#34d399; color:#6ee7b7;">docker-compose.yml</div>
+        <div class="arch-item" style="background:#06552222; border-color:#34d399; color:#6ee7b7;">Port: 5432</div>
+      </div>
+    </div>
+
+    <div style="margin-top: 24px; padding: 16px 20px; background: var(--surface); border-radius: 10px; font-size: 12px; color: var(--muted); line-height: 1.8;">
+      <div style="color: var(--text); font-family: 'Syne', sans-serif; font-weight: 700; margin-bottom: 8px;">Güvenlik Akışı</div>
+      Kullanıcı login olur → JWT token alır → Her istekte token gönderir → 
+      authenticateToken doğrular → requireRole yetki kontrol eder → 
+      Prisma veritabanına erişir → JSON döner
+    </div>
+
+  </div>
+</div>
+
+<script>
+  function showTab(id) {
+    document.querySelectorAll('.diagram').forEach(d => d.classList.remove('active'));
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.getElementById('tab-' + id).classList.add('active');
+    event.target.classList.add('active');
+  }
+</script>
+
+</body>
+</html>

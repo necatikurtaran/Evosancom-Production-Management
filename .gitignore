@@ -1,0 +1,28 @@
+# macOS
+.DS_Store
+
+# Dependencies
+node_modules/
+api/node_modules/
+
+# Environment / secrets
+.env
+*.env
+!*.env.example
+api/.env
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Reports and local export artifacts
+CENG316_Term_Project_Report_Evosancom.docx
+CENG316_Term_Project_Report_Evosancom_TR.docx
+Evosancom.pdf
+*.zip
+~$*.docx
+
+# Local generated assets
+report_assets/

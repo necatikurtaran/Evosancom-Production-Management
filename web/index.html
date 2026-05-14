@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EVOSANCOM | Fabrika Durum Paneli</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root { --primary: #1e3a5f; --accent: #3b82f6; --bg: #f4f6f9; --text: #1e293b; }
+    body { font-family: 'Inter', sans-serif; background: var(--bg); padding: 24px; margin: 0; }
+    .card { background: white; padding: 24px; border-radius: 16px; box-shadow: 0 4px 6px rgba(30,58,95,0.08); margin-bottom: 24px; }
+    h2, h3 { color: var(--primary); margin-bottom: 14px; }
+    table { width: 100%; border-collapse: collapse; }
+    th { text-align: left; padding: 10px 12px; background: #f4f6f9; font-size: 11px; text-transform: uppercase; color: #1e3a5f; }
+    td { padding: 10px 12px; border-bottom: 1px solid #e2e8f0; font-size: 13px; }
+    .status-badge { padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; background: #e0f2fe; color: #0369a1; }
+    .btn { padding: 7px 13px; border-radius: 8px; border: none; cursor: pointer; font-weight: 600; font-size: 12px; transition: all 0.15s; }
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-primary:hover { background: #162d4a; }
+    .btn-outline { background: white; color: #b91c1c; border: 1px solid #fecaca; }
+    .btn-outline:hover { background: #fee2e2; }
+    .btn-geri { background: white; color: #1e3a5f; border: 1px solid #bfdbfe; }
+    .btn-geri:hover { background: #dbeafe; }
+    .price-col { font-weight: 600; color: #1e3a5f; }
+    .grid { display: grid; grid-template-columns: 2fr 1fr; gap: 24px; }
+    @media (max-width: 768px) { .grid { grid-template-columns: 1fr; } }
+    .eta-tag { font-size: 11px; color: #92400e; background: #fef3c7; padding: 2px 6px; border-radius: 5px; }
+    .stat-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
+    @media (max-width: 700px) { .stat-row { grid-template-columns: 1fr 1fr; } }
+    .stat-card { background: white; border-radius: 12px; padding: 16px; text-align: center; box-shadow: 0 2px 8px rgba(30,58,95,0.07); }
+    .stat-card .num { font-size: 26px; font-weight: 700; }
+    .stat-card .lbl { font-size: 12px; color: #64748b; margin-top: 2px; }
+    .c1 { border-top: 3px solid #3b82f6; } .c1 .num { color: #1e3a5f; }
+    .c2 { border-top: 3px solid #3b82f6; } .c2 .num { color: #1d4ed8; }
+    .c3 { border-top: 3px solid #f59e0b; } .c3 .num { color: #b45309; }
+    .c4 { border-top: 3px solid #10b981; } .c4 .num { color: #1e3a5f; }
+
+    /* FİLTRE */
+    .filter-bar {
+      display: flex; align-items: center; gap: 10px;
+      margin-bottom: 16px; flex-wrap: wrap;
+    }
+    .filter-bar label { font-size: 13px; font-weight: 600; color: var(--primary); }
+    .filter-bar select {
+      padding: 8px 12px; border: 1.5px solid #e2e8f0; border-radius: 8px;
+      font-size: 13px; font-family: inherit; color: var(--text);
+      background: white; cursor: pointer;
+    }
+    .filter-bar select:focus { outline: none; border-color: var(--accent); }
+
+    /* LOG POPUP */
+    .modal-overlay {
+      display: none; position: fixed; inset: 0;
+      background: rgba(0,0,0,0.4); z-index: 1000;
+      align-items: center; justify-content: center;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal {
+      background: white; border-radius: 16px;
+      padding: 28px; width: 100%; max-width: 480px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+      max-height: 80vh; overflow-y: auto;
+    }
+    .modal-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 20px;
+    }
+    .modal-header h3 { color: var(--primary); margin: 0; font-size: 16px; }
+    .modal-close {
+      background: none; border: none; font-size: 20px;
+      cursor: pointer; color: #94a3b8; line-height: 1;
+    }
+    .modal-close:hover { color: var(--text); }
+    .log-item {
+      padding: 12px 14px; border-radius: 10px;
+      background: #f8fafc; margin-bottom: 10px;
+      border-left: 3px solid var(--accent);
+    }
+    .log-item .log-action { font-weight: 600; font-size: 13px; color: var(--primary); }
+    .log-item .log-detail { font-size: 12px; color: #64748b; margin-top: 4px; }
+    .log-item .log-time { font-size: 11px; color: #94a3b8; margin-top: 4px; }
+    .log-empty { text-align: center; color: #94a3b8; font-size: 13px; padding: 20px; }
+    .log-item.geri { border-left-color: #f59e0b; }
+    .log-item.iptal { border-left-color: #ef4444; }
+  </style>
+</head>
+<body>
+  <div class="stat-row">
+    <div class="stat-card c1"><div class="num" id="sToplam">-</div><div class="lbl">Toplam Sipariş</div></div>
+    <div class="stat-card c2"><div class="num" id="sUretim">-</div><div class="lbl">Üretimde</div></div>
+    <div class="stat-card c3"><div class="num" id="sHazir">-</div><div class="lbl">Sevke Hazır</div></div>
+    <div class="stat-card c4"><div class="num" id="sCiro">-</div><div class="lbl">Bu Ay Ciro (TL)</div></div>
+  </div>
+
+  <div class="card">
+    <h2>Aktif Üretim Hattı</h2>
+
+    <!-- FİLTRE -->
+    <div class="filter-bar">
+      <label>Aşama Filtrele:</label>
+      <select id="stationFilter" onchange="applyFilter()">
+        <option value="">Tümü</option>
+        <option value="CREATED">Yeni</option>
+        <option value="METAL_CUTTING">1. Metal Kesimi</option>
+        <option value="PAINTING">2. Boyama</option>
+        <option value="INSULATION">3. İzolasyon</option>
+        <option value="ASSEMBLY">4. Montaj</option>
+        <option value="FINAL_TESTS">5. Test</option>
+        <option value="READY">Sevkiyat Hazır</option>
+      </select>
+    </div>
+
+    <table>
+      <thead>
+        <tr><th>No</th><th>Aşama</th><th>Tutar</th><th>Tahmini Teslimat</th><th>İşlem</th></tr>
+      </thead>
+      <tbody id="ordersTable"></tbody>
+    </table>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h3>İstasyon Yoğunluğu</h3>
+      <div style="height: 260px; position: relative;">
+        <canvas id="statusChart"></canvas>
+        <div id="statusChartFallback" style="display:none;"></div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Teknik Servis Talepleri</h3>
+      <table>
+        <thead><tr><th>Takip No</th><th>Model</th><th>Durum</th></tr></thead>
+        <tbody id="serviceTable"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- İŞLEM LOG POPUP -->
+  <div class="modal-overlay" id="logModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="logModalTitle">İşlem Geçmişi</h3>
+        <button class="modal-close" onclick="closeLog()">×</button>
+      </div>
+      <div id="logContent"></div>
+    </div>
+  </div>
+
+  <script src="js/auth.js"></script>
+  <script>
+    const CURRENT_USER = (typeof getUser === "function") ? getUser() : null;
+    const STATIONS = {
+      CREATED: "Yeni", IN_PRODUCTION: "Planlandı", METAL_CUTTING: "1. Metal Kesimi",
+      PAINTING: "2. Boyama", INSULATION: "3. İzolasyon", ASSEMBLY: "4. Montaj",
+      FINAL_TESTS: "5. Test", READY: "Sevkiyat Hazır", SHIPPED: "Gönderildi", DELIVERED: "Teslim"
+    };
+    const STATION_DAYS = {
+      CREATED: 14, IN_PRODUCTION: 12, METAL_CUTTING: 10,
+      PAINTING: 8, INSULATION: 6, ASSEMBLY: 3, FINAL_TESTS: 1,
+      READY: 0, SHIPPED: 0, DELIVERED: 0
+    };
+
+    // Yerel işlem log kaydı
+    let actionLog = JSON.parse(localStorage.getItem("evosan_action_log") || "[]");
+
+    function saveLog(action, orderId, detail, type) {
+      const entry = {
+        action,
+        orderId,
+        detail,
+        type: type || "ileri",
+        time: new Date().toISOString()
+      };
+      actionLog.unshift(entry);
+      if (actionLog.length > 200) actionLog = actionLog.slice(0, 200);
+      localStorage.setItem("evosan_action_log", JSON.stringify(actionLog));
+    }
+
+    function formatTime(iso) {
+      const d = new Date(iso);
+      return d.toLocaleDateString("tr-TR") + " " + d.toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
+    }
+
+    function showLog(orderId) {
+      const logs = orderId ? actionLog.filter(l => l.orderId === orderId) : actionLog;
+      document.getElementById("logModalTitle").textContent = orderId ? `#${orderId} İşlem Geçmişi` : "Tüm İşlem Geçmişi";
+      document.getElementById("logContent").innerHTML = logs.length
+        ? logs.map(l => `
+            <div class="log-item ${l.type}">
+              <div class="log-action">${l.action}</div>
+              <div class="log-detail">${l.detail}</div>
+              <div class="log-time">${formatTime(l.time)}</div>
+            </div>
+          `).join("")
+        : `<div class="log-empty">Henüz işlem kaydı yok.</div>`;
+      document.getElementById("logModal").classList.add("open");
+    }
+
+    function closeLog() {
+      document.getElementById("logModal").classList.remove("open");
+    }
+
+    document.getElementById("logModal").addEventListener("click", function(e) {
+      if (e.target === this) closeLog();
+    });
+
+    function etaStr(status) {
+      const d = STATION_DAYS[status] ?? 7;
+      if (d === 0) return '<span class="eta-tag">Hazır</span>';
+      const date = new Date();
+      date.setDate(date.getDate() + d);
+      return `<span class="eta-tag">~${date.toLocaleDateString("tr-TR")} (${d} gün)</span>`;
+    }
+
+    const colors = ["#2563eb","#f97316","#22c55e","#a855f7","#ef4444","#06b6d4","#eab308","#64748b","#ec4899","#84cc16"];
+    let chart = null;
+    let allOrders = [];
+
+    function applyFilter() {
+      const filter = document.getElementById("stationFilter").value;
+      const filtered = filter ? allOrders.filter(o => o.status === filter) : allOrders;
+      renderTable(filtered);
+    }
+
+    function renderTable(orders) {
+      const isManager = CURRENT_USER && CURRENT_USER.role === "FactoryManager";
+      document.getElementById("ordersTable").innerHTML = orders.map(o => `
+        <tr>
+          <td>
+            <span style="cursor:pointer; color:#3b82f6; font-weight:600;" onclick="showLog(${o.id})">#${o.id}</span>
+          </td>
+          <td><span class="status-badge">${STATIONS[o.status] || o.status}</span></td>
+          <td class="price-col">${(o.totalPrice || 0).toLocaleString("tr-TR")} TL</td>
+          <td>${etaStr(o.status)}</td>
+          <td style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="btn btn-primary" onclick="moveNext(${o.id}, '${o.status}')">İlerlet</button>
+            <button class="btn btn-geri" onclick="movePrev(${o.id}, '${o.status}')">Geri Al</button>
+            ${isManager ? `<button class="btn btn-outline" onclick="cancelOrder(${o.id})">İptal</button>` : ""}
+          </td>
+        </tr>
+      `).join("") || "<tr><td colspan='5' style='color:#94a3b8; text-align:center; padding:20px;'>Sipariş bulunamadı</td></tr>";
+    }
+
+    async function load() {
+      try {
+        const [oRes, sRes, rRes] = await Promise.all([
+          apiFetch("/orders"),
+          apiFetch("/service/tickets"),
+          apiFetch("/reports/summary")
+        ]);
+        const orders = await oRes.json();
+        const tickets = sRes.ok ? await sRes.json() : [];
+        const reports = rRes.ok ? await rRes.json() : { statusDistribution: [] };
+
+        const now = new Date();
+        const thisMonthOrders = orders.filter(o => {
+          const d = new Date(o.createdAt);
+          return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+        });
+        document.getElementById("sToplam").textContent = orders.length;
+        document.getElementById("sUretim").textContent = orders.filter(o => !["READY","SHIPPED","DELIVERED","CANCELLED"].includes(o.status)).length;
+        document.getElementById("sHazir").textContent = orders.filter(o => o.status === "READY").length;
+        const ciro = thisMonthOrders.filter(o => o.status !== "CANCELLED").reduce((s,o) => s+(o.totalPrice||0), 0);
+        document.getElementById("sCiro").textContent = (ciro/1000).toFixed(0) + "K";
+
+        allOrders = orders.filter(o => !["SHIPPED","DELIVERED","CANCELLED"].includes(o.status));
+        applyFilter();
+
+        document.getElementById("serviceTable").innerHTML = tickets.slice(0,5).map(t =>
+          `<tr><td>#${t.ticketNumber || t.id}</td><td>${t.productModel || "-"}</td><td>${t.status || "-"}</td></tr>`
+        ).join("") || "<tr><td colspan='3' style='color:#94a3b8;text-align:center;padding:16px;'>Talep yok</td></tr>";
+
+        let dist = (reports.statusDistribution || [])
+          .map(d => ({ status: d.status, count: (d._count?.id || 0) }))
+          .filter(x => x.count > 0);
+        if (!dist.length && orders.length) {
+          const counts = new Map();
+          orders.forEach(o => counts.set(o.status||"?", (counts.get(o.status||"?") || 0) + 1));
+          dist = Array.from(counts.entries()).map(([status, count]) => ({ status, count }));
+        }
+
+        const canvas = document.getElementById("statusChart");
+        const fallback = document.getElementById("statusChartFallback");
+        if (typeof Chart !== "undefined" && dist.length) {
+          fallback.style.display = "none";
+          canvas.style.display = "block";
+          if (chart) chart.destroy();
+          chart = new Chart(canvas.getContext("2d"), {
+            type: "doughnut",
+            data: {
+              labels: dist.map(d => STATIONS[d.status] || d.status),
+              datasets: [{ data: dist.map(d => d.count), backgroundColor: dist.map((_,i) => colors[i % colors.length]) }]
+            },
+            options: { maintainAspectRatio: false, plugins: { legend: { position: "bottom" } } }
+          });
+        } else {
+          canvas.style.display = "none";
+          fallback.style.display = "block";
+          const max = Math.max(1, ...dist.map(d => d.count));
+          fallback.innerHTML = dist.map((d,i) => {
+            const pct = Math.round((d.count / max) * 100);
+            return `<div style="margin-bottom:10px;">
+              <div style="display:flex;justify-content:space-between;font-size:12px;color:#1e3a5f;margin-bottom:4px;">
+                <span>${STATIONS[d.status]||d.status}</span><span>${d.count}</span>
+              </div>
+              <div style="height:8px;background:#e2e8f0;border-radius:999px;overflow:hidden;">
+                <div style="height:8px;width:${pct}%;background:${colors[i%colors.length]};border-radius:999px;"></div>
+              </div>
+            </div>`;
+          }).join("") || `<div style="color:#64748b;font-size:13px;">Henüz veri yok</div>`;
+        }
+      } catch (e) { console.error(e); }
+    }
+
+    async function moveNext(id, currentStatus) {
+      const res = await apiFetch(`/orders/${id}/next-station`, { method: "PATCH" });
+      if (res.ok) {
+        const data = await res.json();
+        saveLog(
+          `İlerletildi`,
+          id,
+          `${STATIONS[currentStatus] || currentStatus} → ${STATIONS[data.toStatus] || data.toStatus}`,
+          "ileri"
+        );
+        load();
+      } else {
+        alert((await res.json()).error || "Hata");
+      }
+    }
+
+    async function movePrev(id, currentStatus) {
+      if (!confirm(`#${id} numaralı siparişi bir önceki aşamaya geri almak istiyor musunuz?`)) return;
+      const res = await apiFetch(`/orders/${id}/prev-station`, { method: "PATCH" });
+      if (res.ok) {
+        const data = await res.json();
+        saveLog(
+          `Geri Alındı`,
+          id,
+          `${STATIONS[currentStatus] || currentStatus} → ${STATIONS[data.toStatus] || data.toStatus}`,
+          "geri"
+        );
+        load();
+      } else {
+        alert((await res.json()).error || "Geri alma başarısız.");
+      }
+    }
+
+    async function cancelOrder(id) {
+      if (!confirm(`#${id} numaralı siparişi iptal etmek istiyor musunuz?`)) return;
+      const res = await apiFetch(`/orders/${id}`, { method: "DELETE" });
+      if (!res.ok) { alert((await res.json()).error || "Silinemedi."); return; }
+      saveLog("İptal Edildi", id, `Sipariş #${id} iptal edildi.`, "iptal");
+      load();
+    }
+
+    load();
+    setInterval(load, 30000);
+  </script>
+</body>
+</html>

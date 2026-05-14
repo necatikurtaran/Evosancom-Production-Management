@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EVOSANCOM | Teknik Servis</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root { --primary: #1e3a5f; --accent: #3b82f6; --bg: #f4f6f9; --card: #fff; --text: #1e293b; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Inter', sans-serif; background: var(--bg); padding: 24px; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+    @media (max-width: 768px) { .grid { grid-template-columns: 1fr; } }
+    .card { background: var(--card); padding: 24px; border-radius: 16px; box-shadow: 0 4px 6px rgba(30,58,95,0.08); }
+    h2 { color: var(--primary); margin-bottom: 16px; }
+    input, textarea { width: 100%; padding: 12px; margin: 8px 0; border: 2px solid #e2e8f0; border-radius: 8px; }
+    textarea { min-height: 100px; }
+    button { padding: 14px 24px; background: var(--primary); color: white; border: none; border-radius: 10px; font-weight: 600; cursor: pointer; }
+    button:hover { background: #162d4a; }
+    .success { background: #f4f6f9; color: var(--primary); padding: 16px; border-radius: 8px; margin-top: 16px; display: none; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 10px; text-align: left; border-bottom: 1px solid #e2e8f0; }
+    th { font-size: 12px; text-transform: uppercase; color: #64748b; }
+  </style>
+</head>
+<body>
+  <div class="grid">
+    <div class="card">
+      <h2>️ Arıza Formu</h2>
+      <input type="text" id="model" placeholder="Model / Seri No">
+      <input type="text" id="serial" placeholder="Seri No (opsiyonel)">
+      <textarea id="desc" placeholder="Arıza Açıklaması"></textarea>
+      <button onclick="kaydet()">KAYDI GÖNDER</button>
+      <div id="sonuc" class="success"></div>
+    </div>
+    <div class="card">
+      <h2> Taleplerim</h2>
+      <table>
+        <thead><tr><th>Takip No</th><th>Model</th><th>Durum</th></tr></thead>
+        <tbody id="ticketList"></tbody>
+      </table>
+    </div>
+  </div>
+  <script src="js/auth.js"></script>
+  <script>
+    async function kaydet() {
+      const model = document.getElementById("model").value, desc = document.getElementById("desc").value;
+      if (!model || !desc) return alert("Model ve açıklama gerekli.");
+      const res = await apiFetch("/service/tickets", {
+        method: "POST",
+        body: JSON.stringify({ productModel: model, serialNumber: document.getElementById("serial").value, description: desc })
+      });
+      const data = await res.json();
+      if (res.ok) {
+        document.getElementById("sonuc").style.display = "block";
+        document.getElementById("sonuc").innerHTML = "<b>Başarılı!</b> Takip No: #" + (data.ticketNumber || data.ticketId);
+        document.getElementById("model").value = document.getElementById("desc").value = document.getElementById("serial").value = "";
+        loadTickets();
+      } else alert(data.error || "Hata");
+    }
+    async function loadTickets() {
+      const res = await apiFetch("/service/tickets");
+      const tickets = res.ok ? await res.json() : [];
+      document.getElementById("ticketList").innerHTML = tickets.map(t => `<tr><td>${t.ticketNumber || t.id}</td><td>${t.productModel}</td><td>${t.status}</td></tr>`).join("") || "<tr><td colspan='3'>Talep yok</td></tr>";
+    }
+    loadTickets();
+  </script>
+</body>
+</html>

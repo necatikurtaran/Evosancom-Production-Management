@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EVOSANCOM | Müşteri/Bayi Portalı</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root { --primary: #1e3a5f; --accent: #3b82f6; --bg: #f4f6f9; --card: #fff; --text: #1e293b; --border: #e2e8f0; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Inter', sans-serif; background: var(--bg); padding: 24px; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+    @media (max-width: 768px) { .grid { grid-template-columns: 1fr; } }
+    .card { background: var(--card); padding: 24px; border-radius: 16px; box-shadow: 0 4px 6px rgba(30,58,95,0.08); }
+    h2 { color: var(--primary); margin-bottom: 16px; }
+    label { display: block; font-weight: 600; margin-top: 12px; font-size: 13px; color: #334155; }
+    input, select { width: 100%; padding: 11px; margin: 5px 0; border: 2px solid var(--border); border-radius: 8px; font-size: 14px; }
+    input:focus, select:focus { outline: none; border-color: var(--accent); }
+    .btn { padding: 13px; background: var(--primary); color: white; border: none; border-radius: 10px; font-weight: 600; cursor: pointer; font-size: 14px; width: 100%; margin-top: 8px; }
+    .btn:hover { background: #162d4a; }
+    .btn-outline { background: white; color: var(--primary); border: 2px solid var(--primary); }
+    .btn-outline:hover { background: #f4f6f9; }
+
+    /* Fiyat hesaplama kutusu */
+    .price-box {
+      margin: 16px 0;
+      background: #f4f6f9;
+      border: 2px solid var(--accent);
+      border-radius: 12px;
+      padding: 16px;
+      display: none;
+    }
+    .price-box .base-price {
+      font-size: 13px; color: #64748b;
+      text-decoration: line-through;
+    }
+    .price-box .discount-tag {
+      display: inline-block; background: #dcfce7; color: #15803d;
+      font-size: 12px; font-weight: 700; padding: 2px 8px;
+      border-radius: 999px; margin-left: 8px;
+    }
+    .price-box .final-price {
+      font-size: 24px; font-weight: 700; color: var(--primary); margin-top: 4px;
+    }
+    .eta-box {
+      margin-top: 10px; padding: 10px; background: #fef3c7;
+      border-radius: 8px; font-size: 13px; color: #92400e;
+    }
+
+    /* Sipariş tablosu */
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 10px; text-align: left; border-bottom: 1px solid var(--border); font-size: 13px; }
+    th { font-size: 11px; text-transform: uppercase; color: #64748b; background: #f8fafc; }
+    .status-badge { display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+    .badge-new { background: #e0f2fe; color: #0369a1; }
+    .badge-prod { background: #fef3c7; color: #92400e; }
+    .badge-ready { background: #dcfce7; color: #15803d; }
+    .badge-shipped { background: #ddd6fe; color: #5b21b6; }
+    .badge-delivered { background: #dbeafe; color: #1e3a5f; }
+    .badge-cancelled { background: #fee2e2; color: #b91c1c; }
+
+    .btn-sm { padding: 5px 10px; border-radius: 6px; border: none; font-size: 11px; font-weight: 600; cursor: pointer; }
+    .btn-danger { background: #fee2e2; color: #b91c1c; border: 1px solid #fecaca; }
+    .btn-danger:hover { background: #fecaca; }
+
+    .progress-bar {
+      display: flex; gap: 4px; margin: 8px 0; flex-wrap: wrap;
+    }
+    .progress-step {
+      flex: 1; height: 6px; border-radius: 3px; background: #e2e8f0; min-width: 20px;
+    }
+    .progress-step.done { background: var(--accent); }
+    .progress-step.active { background: var(--primary); }
+
+    .dealer-banner {
+      background: linear-gradient(135deg, #1e3a5f, #3b82f6);
+      color: white; padding: 12px 16px; border-radius: 10px;
+      margin-bottom: 16px; font-size: 13px;
+      display: none;
+    }
+    .dealer-banner strong { font-size: 15px; display: block; }
+    .empty { color: #94a3b8; font-size: 13px; text-align: center; padding: 20px 0; }
+  </style>
+</head>
+<body>
+  <div class="grid">
+    <!-- Sol: Sipariş Ver -->
+    <div class="card">
+      <h2> Özel Ölçülü Sipariş</h2>
+
+      <!-- Bayi banner -->
+      <div class="dealer-banner" id="dealerBanner">
+        <strong id="dealerName">Bayi Paneli</strong>
+        <span id="dealerDiscount"></span>
+      </div>
+
+      <label>Kategori</label>
+      <select id="categoryId" onchange="updatePrice()">
+        <option value="">Seçiniz...</option>
+      </select>
+      <label>En (mm)</label>
+      <input type="number" id="w" placeholder="1200" oninput="updatePrice()">
+      <label>Boy (mm)</label>
+      <input type="number" id="h" placeholder="2000" oninput="updatePrice()">
+      <label>Derinlik (mm)</label>
+      <input type="number" id="d" placeholder="800" oninput="updatePrice()">
+      <label>Adet</label>
+      <input type="number" id="q" value="1" oninput="updatePrice()">
+
+      <div class="price-box" id="priceBox">
+        <div style="display:flex; align-items:center; flex-wrap:wrap; gap:4px;">
+          <span class="base-price" id="basePriceStr"></span>
+          <span class="discount-tag" id="discountTag" style="display:none;"></span>
+        </div>
+        <div class="final-price" id="finalPriceStr">0 TL</div>
+        <div class="eta-box" id="etaBox">
+           Tahmini Üretim & Teslimat Süresi: <strong id="etaText">-</strong>
+        </div>
+      </div>
+
+      <button class="btn" onclick="siparisVer()"> Siparişi Onayla</button>
+    </div>
+
+    <!-- Sağ: Siparişlerim -->
+    <div class="card">
+      <h2> Siparişlerim</h2>
+      <div id="orderList">
+        <div class="empty">Yükleniyor...</div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/auth.js"></script>
+  <script>
+    const FLOW = ["CREATED","METAL_CUTTING","PAINTING","INSULATION","ASSEMBLY","FINAL_TESTS","READY","SHIPPED","DELIVERED"];
+    const STATUS_TR = {
+      CREATED: "Yeni", IN_PRODUCTION: "Üretim", METAL_CUTTING: "Metal Kesimi",
+      PAINTING: "Boyama", INSULATION: "İzolasyon", ASSEMBLY: "Montaj",
+      FINAL_TESTS: "Son Test", READY: "Hazır", SHIPPED: "Yolda",
+      DELIVERED: "Teslim", CANCELLED: "İptal"
+    };
+    const STATION_DAYS = {
+      CREATED: 14, IN_PRODUCTION: 12, METAL_CUTTING: 10,
+      PAINTING: 8, INSULATION: 6, ASSEMBLY: 3, FINAL_TESTS: 1,
+      READY: 0, SHIPPED: 0, DELIVERED: 0
+    };
+
+    const user = getUser();
+    let discountPercent = 0;
+    let lastPrice = 0;
+
+    // Bayi ise iskonto göster
+    if (user && user.role === "Dealer") {
+      const banner = document.getElementById("dealerBanner");
+      banner.style.display = "block";
+      document.getElementById("dealerName").textContent = user.fullName || "Bayi Paneli";
+      if (user.dealer?.discountPercent) {
+        discountPercent = user.dealer.discountPercent;
+        document.getElementById("dealerDiscount").textContent = ` Bayinize özel %${discountPercent} indirim uygulanmaktadır`;
+      }
+    }
+
+    async function loadCategories() {
+      const res = await apiFetch("/products/categories");
+      const cats = await res.json();
+      const sel = document.getElementById("categoryId");
+      sel.innerHTML = "<option value=''>Seçiniz...</option>" + cats.map(c => `<option value="${c.id}">${c.name}</option>`).join("");
+    }
+
+    function etaText(days) {
+      if (days === 0) return "Hazır";
+      if (days === 1) return "Yaklaşık 1 iş günü";
+      return `Yaklaşık ${days} iş günü (~${Math.ceil(days / 5)} hafta)`;
+    }
+
+    async function updatePrice() {
+      const catId = document.getElementById("categoryId").value;
+      if (!catId) { document.getElementById("priceBox").style.display = "none"; return; }
+      const w = parseInt(document.getElementById("w").value) || 0;
+      const h = parseInt(document.getElementById("h").value) || 0;
+      const d = parseInt(document.getElementById("d").value) || 0;
+      const q = parseInt(document.getElementById("q").value) || 1;
+      if (!w || !h || !d) return;
+
+      try {
+        const res = await apiFetch("/products/calculate-price", {
+          method: "POST",
+          body: JSON.stringify({ categoryId: parseInt(catId), widthMm: w, heightMm: h, depthMm: d, quantity: q })
+        });
+        const data = await res.json();
+        const basePrice = data.finalPrice || 0;
+        const finalPrice = discountPercent > 0 ? basePrice * (1 - discountPercent / 100) : basePrice;
+        lastPrice = finalPrice;
+
+        const box = document.getElementById("priceBox");
+        box.style.display = "block";
+
+        if (discountPercent > 0) {
+          document.getElementById("basePriceStr").textContent = basePrice.toLocaleString("tr-TR") + " TL";
+          document.getElementById("discountTag").style.display = "inline";
+          document.getElementById("discountTag").textContent = `%${discountPercent} İndirim`;
+        } else {
+          document.getElementById("basePriceStr").textContent = "";
+          document.getElementById("discountTag").style.display = "none";
+        }
+        document.getElementById("finalPriceStr").textContent = finalPrice.toLocaleString("tr-TR", {maximumFractionDigits:0}) + " TL";
+
+        // ETA hesapla (yeni sipariş = CREATED'dan başlar)
+        document.getElementById("etaText").textContent = etaText(14 + Math.ceil(q * 1.5));
+      } catch(e) {}
+    }
+
+    async function siparisVer() {
+      if (lastPrice <= 0) return alert("Önce ölçü girerek fiyat hesaplayın.");
+      const res = await apiFetch("/orders/custom", {
+        method: "POST",
+        body: JSON.stringify({ totalPrice: lastPrice })
+      });
+      if (res.ok) {
+        alert(" Siparişiniz oluşturuldu! Üretim başlatılacak.");
+        lastPrice = 0;
+        document.getElementById("priceBox").style.display = "none";
+        loadOrders();
+      } else {
+        alert((await res.json()).error || "Hata oluştu.");
+      }
+    }
+
+    function badgeClass(status) {
+      const map = {
+        CREATED: "badge-new", IN_PRODUCTION: "badge-prod", METAL_CUTTING: "badge-prod",
+        PAINTING: "badge-prod", INSULATION: "badge-prod", ASSEMBLY: "badge-prod",
+        FINAL_TESTS: "badge-prod", READY: "badge-ready", SHIPPED: "badge-shipped",
+        DELIVERED: "badge-delivered", CANCELLED: "badge-cancelled"
+      };
+      return map[status] || "badge-new";
+    }
+
+    function renderProgress(status) {
+      const idx = FLOW.indexOf(status);
+      return `<div class="progress-bar">${FLOW.slice(0,-1).map((s,i) =>
+        `<div class="progress-step ${i < idx ? 'done' : i === idx ? 'active' : ''}"></div>`
+      ).join("")}</div>`;
+    }
+
+    async function loadOrders() {
+      const res = await apiFetch("/orders");
+      const orders = await res.json();
+      const el = document.getElementById("orderList");
+      if (!Array.isArray(orders) || !orders.length) {
+        el.innerHTML = `<div class="empty">Henüz sipariş yok</div>`;
+        return;
+      }
+      el.innerHTML = orders.map(o => {
+        const days = STATION_DAYS[o.status] ?? 0;
+        const etaStr = days > 0 ? `<span style="color:#92400e; font-size:11px;">⏱ ~${etaText(days)}</span>` : "";
+        return `
+          <div style="padding: 12px 0; border-bottom: 1px solid var(--border);">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+              <div>
+                <strong>#${o.id}</strong>
+                <span class="status-badge ${badgeClass(o.status)}" style="margin-left:6px;">${STATUS_TR[o.status]||o.status}</span>
+              </div>
+              <div style="text-align:right;">
+                <strong style="color: var(--primary);">${(o.totalPrice||0).toLocaleString("tr-TR")} TL</strong>
+                ${o.status !== "DELIVERED" && o.status !== "SHIPPED" && o.status !== "CANCELLED" ?
+                  `<button class="btn-sm btn-danger" style="margin-left:8px;" onclick="cancelOrder(${o.id})">İptal</button>` : ""}
+              </div>
+            </div>
+            ${renderProgress(o.status)}
+            ${etaStr}
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function cancelOrder(id) {
+      if (!confirm(`#${id} numaralı siparişi iptal etmek istiyor musunuz?`)) return;
+      const res = await apiFetch("/orders/" + id, { method: "DELETE" });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) { alert(data.error || "İptal edilemedi."); return; }
+      loadOrders();
+    }
+
+    loadCategories();
+    loadOrders();
+  </script>
+</body>
+</html>

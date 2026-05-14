@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EVOSANCOM | Ürün Yönetimi</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root { --primary:#1e3a5f; --bg:#f4f6f9; --card:#ffffff; --text:#0f172a; --border:#e2e8f0; }
+    *{box-sizing:border-box;margin:0;padding:0;}
+    body{font-family:'Inter',sans-serif;background:var(--bg);padding:24px;color:var(--text);}
+    .card{background:var(--card);border-radius:16px;box-shadow:0 4px 6px rgba(30,58,95,0.06);padding:24px;max-width:900px;margin:0 auto;}
+    h2{color:var(--primary);margin-bottom:12px;}
+    p.desc{color:#64748b;font-size:13px;margin-bottom:18px;}
+    table{width:100%;border-collapse:collapse;font-size:14px;}
+    th,td{padding:10px 12px;border-bottom:1px solid var(--border);text-align:left;}
+    th{font-size:12px;text-transform:uppercase;color:#64748b;background:#f8fafc;}
+    .badge{display:inline-block;padding:4px 8px;border-radius:999px;font-size:11px;background:#e0f2fe;color:#0369a1;}
+    .btn{padding:6px 10px;border-radius:8px;border:none;font-size:12px;font-weight:600;cursor:pointer;}
+    .btn-danger{background:#fee2e2;color:#b91c1c;border:1px solid #fecaca;}
+    .btn-danger:hover{background:#fecaca;}
+    .empty{padding:12px 0;color:#94a3b8;font-size:13px;}
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>Ürün Yönetimi</h2>
+    <p class="desc">Sadece Fabrika Müdürü ürün silebilir. Siparişlerde kullanılan ürünler silinemez.</p>
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Ürün</th>
+          <th>Kategori</th>
+          <th>Temel Fiyat</th>
+          <th>Stok</th>
+          <th>İşlem</th>
+        </tr>
+      </thead>
+      <tbody id="productsBody"></tbody>
+    </table>
+  </div>
+  <script src="js/auth.js"></script>
+  <script>
+    async function loadProducts() {
+      const res = await apiFetch("/products");
+      const list = await res.json();
+      const body = document.getElementById("productsBody");
+      if (!Array.isArray(list) || !list.length) {
+        body.innerHTML = "<tr><td colspan='6' class='empty'>Kayıtlı ürün yok</td></tr>";
+        return;
+      }
+      body.innerHTML = list.map(p => `
+        <tr>
+          <td>#${p.id}</td>
+          <td>${p.name}</td>
+          <td>${p.category ? p.category.name : "-"}</td>
+          <td>${(p.basePrice || 0).toLocaleString("tr-TR")} TL</td>
+          <td>${p.stock}</td>
+          <td><button class="btn btn-danger" onclick="deleteProduct(${p.id})">Sil</button></td>
+        </tr>
+      `).join("");
+    }
+    async function deleteProduct(id) {
+      if (!confirm(`#${id} numaralı ürünü silmek istediğinize emin misiniz?`)) return;
+      const res = await apiFetch("/products/" + id, { method: "DELETE" });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        alert(data.error || "Ürün silinemedi.");
+        return;
+      }
+      loadProducts();
+    }
+    loadProducts();
+  </script>
+</body>
+</html>

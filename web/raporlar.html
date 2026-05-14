@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EVOSANCOM | Raporlar</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root { --primary: #1e3a5f; --accent: #3b82f6; --bg: #f4f6f9; --card: #fff; --text: #1e293b; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Inter', sans-serif; background: var(--bg); padding: 24px; }
+    .card { background: var(--card); padding: 24px; border-radius: 16px; box-shadow: 0 4px 6px rgba(30,58,95,0.08); margin-bottom: 24px; }
+    h2 { color: var(--primary); margin-bottom: 16px; }
+    .btn-group { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+    .btn { padding: 10px 18px; border-radius: 8px; border: none; font-weight: 600; cursor: pointer; }
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-secondary { background: #e2e8f0; color: var(--text); }
+    .btn:hover { opacity: 0.9; }
+    select { padding: 8px 12px; border-radius: 8px; border: 2px solid #e2e8f0; margin-right: 8px; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 12px; text-align: left; border-bottom: 1px solid #e2e8f0; }
+    th { font-size: 12px; text-transform: uppercase; color: #64748b; background: #f4f6f9; }
+    .section { margin-bottom: 32px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2> Raporlar</h2>
+    <p style="color:#64748b; margin-bottom:20px;">Fabrika Müdürü raporları - PDF veya Excel olarak indirebilirsiniz.</p>
+  </div>
+
+  <div class="section">
+    <div class="card">
+      <h3> Stok Takip Raporu</h3>
+      <div class="btn-group">
+        <button class="btn btn-primary" onclick="report('stock','json')">Görüntüle</button>
+        <button class="btn btn-secondary" onclick="downloadReport('stock','pdf')">PDF İndir</button>
+        <button class="btn btn-secondary" onclick="downloadReport('stock','excel')">Excel İndir</button>
+      </div>
+      <div id="stockTable"></div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="card">
+      <h3> Satış Takip Raporu</h3>
+      <select id="salesMonth"></select>
+      <select id="salesYear"></select>
+      <div class="btn-group">
+        <button class="btn btn-primary" onclick="report('sales','json')">Görüntüle</button>
+        <button class="btn btn-secondary" onclick="downloadReport('sales','pdf')">PDF İndir</button>
+        <button class="btn btn-secondary" onclick="downloadReport('sales','excel')">Excel İndir</button>
+      </div>
+      <div id="salesTable"></div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="card">
+      <h3> Ürün Liste Raporu</h3>
+      <div class="btn-group">
+        <button class="btn btn-primary" onclick="report('products','json')">Görüntüle</button>
+        <button class="btn btn-secondary" onclick="downloadReport('products','pdf')">PDF İndir</button>
+        <button class="btn btn-secondary" onclick="downloadReport('products','excel')">Excel İndir</button>
+      </div>
+      <div id="productsTable"></div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="card">
+      <h3> Gider Raporu</h3>
+      <div style="margin-bottom:16px; padding:16px; background:#f4f6f9; border-radius:8px;">
+        <strong>Yeni Gider Ekle</strong>
+        <select id="expenseCatId" style="margin:8px 8px 0 0;"></select>
+        <input type="number" id="expenseAmount" placeholder="Tutar" style="width:120px; margin-right:8px;">
+        <input type="text" id="expenseDesc" placeholder="Açıklama (opsiyonel)" style="width:180px; margin-right:8px;">
+        <button class="btn btn-primary" onclick="addExpense()">Ekle</button>
+      </div>
+      <select id="expenseMonth"></select>
+      <select id="expenseYear"></select>
+      <div class="btn-group">
+        <button class="btn btn-primary" onclick="report('expenses','json')">Görüntüle</button>
+        <button class="btn btn-secondary" onclick="downloadReport('expenses','pdf')">PDF İndir</button>
+        <button class="btn btn-secondary" onclick="downloadReport('expenses','excel')">Excel İndir</button>
+      </div>
+      <div id="expensesTable"></div>
+    </div>
+  </div>
+
+  <script src="js/auth.js"></script>
+  <script>
+    const now = new Date();
+    for (let m = 1; m <= 12; m++) {
+      document.getElementById("salesMonth").innerHTML += `<option value="${m}" ${m === now.getMonth() + 1 ? "selected" : ""}>${m}. Ay</option>`;
+      document.getElementById("expenseMonth").innerHTML += `<option value="${m}" ${m === now.getMonth() + 1 ? "selected" : ""}>${m}. Ay</option>`;
+    }
+    for (let y = now.getFullYear(); y >= now.getFullYear() - 5; y--) {
+      document.getElementById("salesYear").innerHTML += `<option value="${y}">${y}</option>`;
+      document.getElementById("expenseYear").innerHTML += `<option value="${y}">${y}</option>`;
+    }
+
+    function reportParams(type) {
+      if (type === "sales") return "?month=" + document.getElementById("salesMonth").value + "&year=" + document.getElementById("salesYear").value;
+      if (type === "expenses") return "?month=" + document.getElementById("expenseMonth").value + "&year=" + document.getElementById("expenseYear").value;
+      return "";
+    }
+
+    async function report(type, format) {
+      const token = getToken();
+      let url = getApiBase() + "/reports/" + type + reportParams(type);
+      if (format !== "json") url += (reportParams(type) ? "&" : "?") + "format=" + (format === "pdf" ? "pdf" : "excel");
+      const res = await fetch(url, { headers: { Authorization: "Bearer " + token } });
+      if (format !== "json") return;
+      const data = await res.json();
+      const el = document.getElementById(type + "Table");
+      if (type === "stock" || type === "products") {
+        const rows = Array.isArray(data) ? data : [];
+        el.innerHTML = "<table><thead><tr><th>Kategori</th><th>Ürün</th><th>Stok</th><th>Fiyat</th></tr></thead><tbody>" +
+          rows.map(p => `<tr><td>${p.category?.name || "-"}</td><td>${p.name}</td><td>${p.stock}</td><td>${(p.basePrice||0).toLocaleString("tr-TR")} TL</td></tr>`).join("") + "</tbody></table>";
+      } else if (type === "sales") {
+        const byDealer = data.byDealer || [];
+        el.innerHTML = "<table><thead><tr><th>Bayi/Müşteri</th><th>Toplam Satış</th><th>Kota Geçti</th></tr></thead><tbody>" +
+          byDealer.map(d => `<tr><td>${d.dealerName}</td><td>${(d.totalSales||0).toLocaleString("tr-TR")} TL</td><td>${d.quotaPassed ? "Evet" : "Hayır"}</td></tr>`).join("") + "</tbody></table>";
+      } else if (type === "expenses") {
+        const byCat = data.byCategory || [];
+        el.innerHTML = "<table><thead><tr><th>Kategori</th><th>Toplam</th></tr></thead><tbody>" +
+          byCat.map(c => `<tr><td>${c.category}</td><td>${(c.total||0).toLocaleString("tr-TR")} TL</td></tr>`).join("") + "</tbody></table>";
+      }
+    }
+
+    function downloadReport(type, format) {
+      const token = getToken();
+      const params = reportParams(type) + (reportParams(type) ? "&" : "?") + "format=" + (format === "pdf" ? "pdf" : "excel");
+      fetch(getApiBase() + "/reports/" + type + params, { headers: { Authorization: "Bearer " + token } })
+        .then(r => r.blob())
+        .then(blob => {
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = type + "-rapor." + (format === "pdf" ? "pdf" : "xlsx");
+          a.click();
+          URL.revokeObjectURL(url);
+        });
+    }
+
+    async function loadExpenseCategories() {
+      const res = await apiFetch("/reports/expense-categories");
+      if (res.ok) {
+        const cats = await res.json();
+        document.getElementById("expenseCatId").innerHTML = "<option value=''>Kategori seçin</option>" + cats.map(c => `<option value="${c.id}">${c.name}</option>`).join("");
+      }
+    }
+    async function addExpense() {
+      const catId = document.getElementById("expenseCatId").value;
+      const amount = document.getElementById("expenseAmount").value;
+      const desc = document.getElementById("expenseDesc").value;
+      if (!catId || !amount || parseFloat(amount) <= 0) return alert("Kategori ve tutar girin.");
+      const res = await apiFetch("/reports/expenses", {
+        method: "POST",
+        body: JSON.stringify({ categoryId: parseInt(catId), amount: parseFloat(amount), description: desc || null })
+      });
+      if (res.ok) { alert("Gider eklendi."); document.getElementById("expenseAmount").value = document.getElementById("expenseDesc").value = ""; report("expenses", "json"); }
+      else alert((await res.json()).error || "Hata");
+    }
+    loadExpenseCategories();
+    report("stock", "json");
+    report("products", "json");
+  </script>
+</body>
+</html>

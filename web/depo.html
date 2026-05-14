@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EVOSANCOM | Depo Yönetimi</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #1e3a5f;
+      --accent: #3b82f6;
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #1e293b;
+      --border: #e2e8f0;
+      --warn: #f59e0b;
+      --success: #10b981;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Inter', sans-serif; background: var(--bg); padding: 24px; color: var(--text); }
+    h2 { color: var(--primary); margin-bottom: 8px; font-size: 20px; }
+    h3 { color: var(--primary); margin-bottom: 12px; font-size: 16px; }
+    .subtitle { color: #64748b; font-size: 13px; margin-bottom: 20px; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 24px; }
+    @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+    .card { background: var(--card); border-radius: 16px; box-shadow: 0 4px 12px rgba(30,58,95,0.08); padding: 24px; }
+    .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 24px; }
+    @media (max-width: 700px) { .stat-grid { grid-template-columns: 1fr 1fr; } }
+    .stat-card {
+      background: var(--card); border-radius: 12px; padding: 18px;
+      box-shadow: 0 2px 8px rgba(30,58,95,0.07); text-align: center;
+      border-left: 4px solid var(--accent);
+    }
+    .stat-card .num { font-size: 28px; font-weight: 700; color: var(--primary); }
+    .stat-card .lbl { font-size: 12px; color: #64748b; margin-top: 4px; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th { padding: 10px 12px; background: #f4f6f9; font-size: 11px; text-transform: uppercase; color: #1e3a5f; text-align: left; }
+    td { padding: 10px 12px; border-bottom: 1px solid var(--border); }
+    .badge {
+      display: inline-block; padding: 4px 10px; border-radius: 999px;
+      font-size: 11px; font-weight: 600;
+    }
+    .badge-ready { background: #dbeafe; color: #1e3a5f; }
+    .badge-shipped { background: #dbeafe; color: #1e40af; }
+    .badge-prod { background: #fef3c7; color: #92400e; }
+    .badge-delivered { background: #f3e8ff; color: #6b21a8; }
+    .btn { padding: 8px 14px; border-radius: 8px; border: none; font-weight: 600; font-size: 13px; cursor: pointer; transition: 0.2s; }
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-primary:hover { background: #162d4a; }
+    .btn-success { background: #dbeafe; color: #1e3a5f; border: 1px solid #6ee7b7; }
+    .btn-success:hover { background: #a7f3d0; }
+    .btn-sm { padding: 5px 10px; font-size: 12px; }
+    .scanner-box {
+      background: linear-gradient(135deg, #1e3a5f, #3b82f6);
+      border-radius: 12px; padding: 20px; color: white; margin-bottom: 20px;
+    }
+    .scanner-box input {
+      width: 100%; padding: 14px; border-radius: 10px; border: none;
+      font-size: 18px; text-align: center; margin-top: 10px;
+      background: rgba(255,255,255,0.15); color: white;
+      outline: none; font-weight: 700;
+    }
+    .scanner-box input::placeholder { color: rgba(255,255,255,0.6); }
+    .scanner-box input:focus { background: rgba(255,255,255,0.25); }
+    .result-box {
+      padding: 14px; border-radius: 10px; margin-top: 12px;
+      display: none; font-weight: 600; font-size: 14px;
+    }
+    .result-ok { background: rgba(255,255,255,0.2); color: white; }
+    .result-err { background: rgba(239,68,68,0.3); color: #fca5a5; }
+    .eta-tag { background: #fef3c7; color: #92400e; padding: 3px 8px; border-radius: 6px; font-size: 12px; }
+    select, input[type="text"], input[type="date"] {
+      padding: 8px 12px; border: 2px solid var(--border); border-radius: 8px;
+      font-size: 13px; background: white; color: var(--text);
+    }
+    .vehicle-row { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; flex-wrap: wrap; }
+    .empty { color: #94a3b8; font-size: 13px; padding: 20px 0; text-align: center; }
+  </style>
+</head>
+<body>
+
+  <!-- İstatistikler -->
+  <div class="stat-grid">
+    <div class="stat-card">
+      <div class="num" id="statReady">-</div>
+      <div class="lbl">Sevkiyata Hazır</div>
+    </div>
+    <div class="stat-card" style="border-left-color: #3b82f6;">
+      <div class="num" id="statShipped">-</div>
+      <div class="lbl">Yüklendi / Yolda</div>
+    </div>
+    <div class="stat-card" style="border-left-color: #f59e0b;">
+      <div class="num" id="statInProd">-</div>
+      <div class="lbl">Üretimde (Bekliyor)</div>
+    </div>
+  </div>
+
+  <!-- Barkod ile Yükleme Terminali -->
+  <div class="scanner-box">
+    <h3 style="color:white; margin-bottom: 4px;"> Araç Yükleme Terminali</h3>
+    <p style="font-size:13px; opacity:0.8;">Sipariş numarasını girerek yükleme işlemini tamamlayın</p>
+    <input type="text" id="scanInput" placeholder="Sipariş No Girin..." inputmode="numeric" oninput="debouncedScan()">
+    <div class="result-box" id="scanResult"></div>
+    <button class="btn" style="margin-top:10px; background:white; color: var(--primary); width:100%; font-weight:700;" onclick="yukle()">
+       Yüklemeyi Tamamla (Sevk Et)
+    </button>
+  </div>
+
+  <div class="grid">
+    <!-- Sevkiyata Hazır Siparişler -->
+    <div class="card">
+      <h2> Sevkiyata Hazır</h2>
+      <p class="subtitle">READY durumundaki siparişler yüklemeye hazır</p>
+      <table>
+        <thead>
+          <tr><th>No</th><th>Ürün</th><th>Tutar</th><th>Tahmini ETA</th><th>İşlem</th></tr>
+        </thead>
+        <tbody id="readyTable"></tbody>
+      </table>
+    </div>
+
+    <!-- Yüklenen / Yolda -->
+    <div class="card">
+      <h2> Yüklenen / Yolda</h2>
+      <p class="subtitle">SHIPPED durumundaki siparişler</p>
+      <table>
+        <thead>
+          <tr><th>No</th><th>Tutar</th><th>Sevk Tarihi</th><th>Durum</th></tr>
+        </thead>
+        <tbody id="shippedTable"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Sevk Planı -->
+  <div class="card">
+    <h2> Sevk Planı & Araç Yönetimi</h2>
+    <p class="subtitle">Günlük araç trafiğini ve rotaları planlayın</p>
+
+    <div style="margin-bottom: 16px; display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+      <input type="date" id="planDate" value="">
+      <button class="btn btn-primary" onclick="loadPlan()">Planı Görüntüle</button>
+      <button class="btn" style="background:#f4f6f9; color:var(--primary); border:1px solid var(--accent);" onclick="showAddVehicle()">+ Araç Ekle</button>
+    </div>
+
+    <div id="addVehicleForm" style="display:none; background:#f8fafc; padding:16px; border-radius:10px; margin-bottom:16px;">
+      <strong style="display:block; margin-bottom:10px; color:var(--primary);">Yeni Sevk Planı Ekle</strong>
+      <div class="vehicle-row">
+        <input type="text" id="vPlaka" placeholder="Araç Plakası (34 ABC 123)">
+        <input type="text" id="vSofor" placeholder="Şoför Adı">
+        <input type="text" id="vRota" placeholder="Rota / Şehir">
+        <button class="btn btn-primary" onclick="addVehicle()">Kaydet</button>
+        <button class="btn" style="background:#fee2e2;color:#b91c1c;" onclick="document.getElementById('addVehicleForm').style.display='none'">İptal</button>
+      </div>
+    </div>
+
+    <div id="planTable">
+      <div class="empty">Tarih seçerek sevk planını görüntüleyin.</div>
+    </div>
+  </div>
+
+  <!-- Tüm Siparişler Özet -->
+  <div class="card" style="margin-top:24px;">
+    <h2> Üretimdeki Siparişler (ETA Tahmini)</h2>
+    <p class="subtitle">Depoya tahmini giriş tarihlerine göre sıralı</p>
+    <table>
+      <thead>
+        <tr><th>No</th><th>Aşama</th><th>Tutar</th><th>Tahmini Depo Girişi</th></tr>
+      </thead>
+      <tbody id="etaTable"></tbody>
+    </table>
+  </div>
+
+  <script src="js/auth.js"></script>
+  <script>
+    const STATIONS = {
+      CREATED: "Yeni Sipariş",
+      IN_PRODUCTION: "Üretim Planlandı",
+      METAL_CUTTING: "1. Metal Kesimi",
+      PAINTING: "2. Boyama",
+      INSULATION: "3. İzolasyon",
+      ASSEMBLY: "4. Montaj",
+      FINAL_TESTS: "5. Son Testler",
+      READY: "Sevkiyat Hazır",
+      SHIPPED: "Yüklendi / Yolda",
+      DELIVERED: "Teslim Edildi",
+    };
+
+    // İstasyon başına tahmini kalan gün
+    const STATION_DAYS = {
+      CREATED: 12, IN_PRODUCTION: 10, METAL_CUTTING: 8,
+      PAINTING: 6, INSULATION: 4, ASSEMBLY: 2, FINAL_TESTS: 1,
+      READY: 0, SHIPPED: 0, DELIVERED: 0
+    };
+
+    function etaDate(status) {
+      const days = STATION_DAYS[status] ?? 5;
+      if (days === 0) return null;
+      const d = new Date();
+      d.setDate(d.getDate() + days);
+      return d.toLocaleDateString("tr-TR");
+    }
+
+    let allOrders = [];
+    let vehicles = JSON.parse(localStorage.getItem("depo_vehicles") || "[]");
+
+    async function loadOrders() {
+      const res = await apiFetch("/orders");
+      allOrders = await res.json();
+
+      // İstatistikler
+      document.getElementById("statReady").textContent = allOrders.filter(o => o.status === "READY").length;
+      document.getElementById("statShipped").textContent = allOrders.filter(o => o.status === "SHIPPED").length;
+      document.getElementById("statInProd").textContent = allOrders.filter(o => !["READY","SHIPPED","DELIVERED","CANCELLED"].includes(o.status)).length;
+
+      // Hazır tablo
+      const ready = allOrders.filter(o => o.status === "READY");
+      document.getElementById("readyTable").innerHTML = ready.length ? ready.map(o => `
+        <tr>
+          <td>#${o.id}</td>
+          <td style="font-size:12px;">${o.product?.name || "Özel Ölçü"}</td>
+          <td>${(o.totalPrice||0).toLocaleString("tr-TR")} TL</td>
+          <td><span class="eta-tag">Hazır</span></td>
+          <td>
+            <button class="btn btn-success btn-sm" onclick="hizliYukle(${o.id})"> Yükle</button>
+          </td>
+        </tr>
+      `).join("") : `<tr><td colspan="5" class="empty">Hazır sipariş yok</td></tr>`;
+
+      // Yüklendi tablo
+      const shipped = allOrders.filter(o => o.status === "SHIPPED");
+      document.getElementById("shippedTable").innerHTML = shipped.length ? shipped.map(o => `
+        <tr>
+          <td>#${o.id}</td>
+          <td>${(o.totalPrice||0).toLocaleString("tr-TR")} TL</td>
+          <td>${o.updatedAt ? new Date(o.updatedAt).toLocaleDateString("tr-TR") : "-"}</td>
+          <td><span class="badge badge-shipped">Yolda</span></td>
+        </tr>
+      `).join("") : `<tr><td colspan="4" class="empty">Yüklenen sipariş yok</td></tr>`;
+
+      // ETA tablo
+      const inProd = allOrders.filter(o => !["READY","SHIPPED","DELIVERED","CANCELLED"].includes(o.status));
+      inProd.sort((a, b) => (STATION_DAYS[b.status] || 99) - (STATION_DAYS[a.status] || 99));
+      document.getElementById("etaTable").innerHTML = inProd.length ? inProd.map(o => {
+        const eta = etaDate(o.status);
+        return `
+          <tr>
+            <td>#${o.id}</td>
+            <td><span class="badge badge-prod">${STATIONS[o.status] || o.status}</span></td>
+            <td>${(o.totalPrice||0).toLocaleString("tr-TR")} TL</td>
+            <td><span class="eta-tag">~${eta || "-"}</span></td>
+          </tr>
+        `;
+      }).join("") : `<tr><td colspan="4" class="empty">Üretimde sipariş yok</td></tr>`;
+    }
+
+    let debounceTimer = null;
+    function debouncedScan() {
+      clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(checkScan, 300);
+    }
+
+    async function checkScan() {
+      const id = document.getElementById("scanInput").value.trim();
+      const box = document.getElementById("scanResult");
+      if (!id) { box.style.display = "none"; return; }
+      const order = allOrders.find(o => String(o.id) === String(id));
+      box.style.display = "block";
+      if (!order) {
+        box.className = "result-box result-err";
+        box.textContent = `️ Sipariş #${id} bulunamadı.`;
+      } else if (order.status === "READY") {
+        box.className = "result-box result-ok";
+        box.textContent = ` Sipariş #${id} yüklemeye hazır! Tutar: ${(order.totalPrice||0).toLocaleString("tr-TR")} TL`;
+      } else if (order.status === "SHIPPED") {
+        box.className = "result-box result-ok";
+        box.textContent = `️ Sipariş #${id} zaten yüklendi / yolda.`;
+      } else {
+        box.className = "result-box result-err";
+        box.textContent = `️ Sipariş #${id} henüz hazır değil. Durum: ${STATIONS[order.status] || order.status}`;
+      }
+    }
+
+    async function yukle() {
+      const id = document.getElementById("scanInput").value.trim();
+      if (!id) return alert("Sipariş numarası girin.");
+      const order = allOrders.find(o => String(o.id) === String(id));
+      if (!order) return alert("Sipariş bulunamadı.");
+      if (order.status !== "READY") return alert(`Bu sipariş henüz hazır değil. Durum: ${STATIONS[order.status]}`);
+      
+      const res = await apiFetch("/orders/" + id + "/next-station", { method: "PATCH" });
+      const data = await res.json();
+      const box = document.getElementById("scanResult");
+      box.style.display = "block";
+      if (res.ok) {
+        box.className = "result-box result-ok";
+        box.textContent = ` Sipariş #${id} sevk edildi! Yükleme tamamlandı.`;
+        document.getElementById("scanInput").value = "";
+        loadOrders();
+      } else {
+        box.className = "result-box result-err";
+        box.textContent = "Hata: " + (data.error || "İşlem başarısız.");
+      }
+    }
+
+    async function hizliYukle(id) {
+      if (!confirm(`#${id} numaralı siparişi sevk etmek istiyor musunuz?`)) return;
+      const res = await apiFetch("/orders/" + id + "/next-station", { method: "PATCH" });
+      if (res.ok) { alert(" Sipariş sevk edildi!"); loadOrders(); }
+      else alert((await res.json()).error || "Hata");
+    }
+
+    // Sevk planı (localStorage'da tutuyoruz — gerçek projede API olur)
+    function savePlan() {
+      localStorage.setItem("depo_vehicles", JSON.stringify(vehicles));
+    }
+
+    function showAddVehicle() {
+      document.getElementById("addVehicleForm").style.display = "block";
+    }
+
+    function addVehicle() {
+      const plaka = document.getElementById("vPlaka").value.trim();
+      const sofor = document.getElementById("vSofor").value.trim();
+      const rota = document.getElementById("vRota").value.trim();
+      const tarih = document.getElementById("planDate").value;
+      if (!plaka || !sofor || !rota) return alert("Tüm alanları doldurun.");
+      vehicles.push({ id: Date.now(), tarih, plaka, sofor, rota });
+      savePlan();
+      document.getElementById("addVehicleForm").style.display = "none";
+      document.getElementById("vPlaka").value = document.getElementById("vSofor").value = document.getElementById("vRota").value = "";
+      loadPlan();
+    }
+
+    function deleteVehicle(id) {
+      vehicles = vehicles.filter(v => v.id !== id);
+      savePlan();
+      loadPlan();
+    }
+
+    function loadPlan() {
+      const tarih = document.getElementById("planDate").value;
+      const filtered = tarih ? vehicles.filter(v => v.tarih === tarih) : vehicles;
+      const el = document.getElementById("planTable");
+      if (!filtered.length) {
+        el.innerHTML = `<div class="empty">Bu tarihe ait sevk planı yok. Araç ekleyebilirsiniz.</div>`;
+        return;
+      }
+      el.innerHTML = `
+        <table>
+          <thead><tr><th>Tarih</th><th>Plaka</th><th>Şoför</th><th>Rota</th><th>İşlem</th></tr></thead>
+          <tbody>
+            ${filtered.map(v => `
+              <tr>
+                <td>${v.tarih || "-"}</td>
+                <td><strong>${v.plaka}</strong></td>
+                <td>${v.sofor}</td>
+                <td>${v.rota}</td>
+                <td><button class="btn btn-sm" style="background:#fee2e2;color:#b91c1c;" onclick="deleteVehicle(${v.id})">Sil</button></td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      `;
+    }
+
+    // Bugünün tarihini varsayılan olarak ayarla
+    document.getElementById("planDate").value = new Date().toISOString().split("T")[0];
+
+    loadOrders();
+    loadPlan();
+  </script>
+</body>
+</html>

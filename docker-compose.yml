@@ -1,0 +1,16 @@
+services:
+  db:
+    image: postgres:16
+    container_name: evosan_db
+    restart: always
+    environment:
+      POSTGRES_USER: evosan
+      POSTGRES_PASSWORD: evosanpass
+      POSTGRES_DB: evosancom
+    ports:
+      - "5432:5432"
+    volumes:
+      - evosan_data:/var/lib/postgresql/data
+
+volumes:
+  evosan_data:

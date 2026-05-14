@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EVOSANCOM | Saha Terminali</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f6f8fb;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #1e3a5f;
+      --primary-2: #2563eb;
+      --danger: #b91c1c;
+      --success-bg: #eff6ff;
+      --success-text: #1e293b;
+      --danger-bg: #fef2f2;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 24px;
+      min-height: 100%;
+    }
+    .wrap { max-width: 520px; margin: 0 auto; }
+    .terminal {
+      background: var(--card);
+      padding: 28px;
+      border-radius: 18px;
+      width: 100%;
+      border: 1px solid var(--border);
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
+      text-align: center;
+    }
+    h2 { margin-bottom: 16px; font-size: 20px; letter-spacing: 0.2px; }
+    .scanner {
+      border: 1px dashed #cbd5e1;
+      padding: 14px;
+      margin: 14px 0 18px;
+      color: var(--muted);
+      font-weight: 600;
+      border-radius: 12px;
+      background: #ffffff;
+    }
+    input {
+      width: 100%;
+      padding: 16px;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 12px;
+      font-size: 20px;
+      text-align: center;
+      margin-bottom: 14px;
+      outline: none;
+    }
+    input:focus { border-color: rgba(37,99,235,0.6); box-shadow: 0 0 0 4px rgba(37,99,235,0.12); }
+    button {
+      width: 100%;
+      padding: 14px 16px;
+      background: linear-gradient(135deg, var(--primary) 0%, var(--primary-2) 100%);
+      color: white;
+      border: none;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 15px;
+      cursor: pointer;
+    }
+    button:hover { filter: brightness(1.02); }
+    .meta { text-align:left; margin-top: 12px; font-size: 13px; color: var(--muted); }
+    .pill { display:inline-block; padding: 6px 10px; border-radius: 999px; font-weight: 700; font-size: 12px; }
+    .pill-warn { background:#fff7ed; color:#9a3412; border:1px solid #fed7aa; }
+    .pill-ok { background: var(--success-bg); color: var(--success-text); border:1px solid #bfdbfe; }
+    .progress {
+      margin-top: 14px;
+      text-align:left;
+      background:#ffffff;
+      padding:12px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+    }
+    .steps { display:flex; flex-wrap:wrap; gap:8px; }
+    .step {
+      padding:6px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      border:1px solid var(--border);
+      color: #334155;
+      background: #f8fafc;
+    }
+    .step.active { background: rgba(37,99,235,0.12); color: #1e3a5f; border-color: rgba(37,99,235,0.25); font-weight:800; }
+    .step.done { background: #eff6ff; color:#1e3a5f; border-color:#bfdbfe; }
+    #log { margin-top: 14px; padding: 14px; border-radius: 12px; font-weight: 700; font-size: 14px; text-align:left; border: 1px solid transparent; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="terminal">
+      <h2>SAHA TERMINALI</h2>
+      <div class="scanner">Barkod / Sipariş No Girin</div>
+      <input type="text" id="orderInput" placeholder="Sipariş No" inputmode="numeric" oninput="debouncedFetchStatus()">
+      <button onclick="istasyonuGec()">Istasyonu Tamamla</button>
+      <div class="meta" id="statusMeta"></div>
+      <div class="progress" id="progressBox" style="display:none;">
+        <div style="font-weight:800; margin-bottom:10px; color:#0f172a;">İstasyon Akışı</div>
+        <div class="steps" id="steps"></div>
+      </div>
+      <div id="log"></div>
+    </div>
+  </div>
+  <script src="js/auth.js"></script>
+  <script>
+    const STATUS_LABELS = {
+      CREATED: "Yeni Sipariş",
+      IN_PRODUCTION: "Üretim Planlandı",
+      METAL_CUTTING: "1. Metal Kesimi",
+      PAINTING: "2. Boyama",
+      INSULATION: "3. İzolasyon",
+      ASSEMBLY: "4. Montaj",
+      FINAL_TESTS: "5. Son Testler",
+      READY: "Sevkiyat Hazır",
+      SHIPPED: "Yükleme/Gönderildi",
+      DELIVERED: "Teslim Edildi",
+      CANCELLED: "İptal"
+    };
+    const FLOW = ["CREATED","METAL_CUTTING","PAINTING","INSULATION","ASSEMBLY","FINAL_TESTS","READY","SHIPPED"];
+
+    // İşlem log kaydı - index.html ile aynı localStorage key'i
+    function saveLog(action, orderId, detail, type) {
+      let actionLog = JSON.parse(localStorage.getItem("evosan_action_log") || "[]");
+      actionLog.unshift({
+        action,
+        orderId: parseInt(orderId),
+        detail,
+        type: type || "ileri",
+        time: new Date().toISOString(),
+        kaynak: "Saha Terminali"
+      });
+      if (actionLog.length > 200) actionLog = actionLog.slice(0, 200);
+      localStorage.setItem("evosan_action_log", JSON.stringify(actionLog));
+    }
+
+    let debounceTimer = null;
+    function debouncedFetchStatus() {
+      clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(fetchStatus, 300);
+    }
+
+    function renderProgress(currentStatus) {
+      const box = document.getElementById("progressBox");
+      const stepsEl = document.getElementById("steps");
+      box.style.display = "block";
+      const idx = FLOW.indexOf(currentStatus);
+      stepsEl.innerHTML = FLOW.map((s, i) => {
+        const cls = i < idx ? "step done" : (i === idx ? "step active" : "step");
+        return `<span class="${cls}">${STATUS_LABELS[s] || s}</span>`;
+      }).join("");
+    }
+
+    async function fetchStatus() {
+      const id = document.getElementById("orderInput").value.trim();
+      const meta = document.getElementById("statusMeta");
+      const log = document.getElementById("log");
+      if (!id) {
+        meta.innerHTML = "";
+        document.getElementById("progressBox").style.display = "none";
+        return;
+      }
+      try {
+        const res = await apiFetch("/orders/" + id);
+        const data = await res.json();
+        if (!res.ok) {
+          meta.innerHTML = `<span class="pill pill-warn">Sipariş bulunamadı / yetki yok</span>`;
+          document.getElementById("progressBox").style.display = "none";
+          return;
+        }
+        const st = data.status;
+        meta.innerHTML = `Mevcut Durum: <span class="pill pill-ok">${STATUS_LABELS[st] || st}</span>`;
+        renderProgress(st);
+      } catch (e) {
+        log.style.background = "var(--danger-bg)";
+        log.style.color = "var(--danger)";
+        log.style.borderColor = "#fecaca";
+        log.textContent = "Bağlantı hatası!";
+      }
+    }
+
+    async function istasyonuGec() {
+      const id = document.getElementById("orderInput").value.trim();
+      const log = document.getElementById("log");
+      const meta = document.getElementById("statusMeta");
+      if (!id) return;
+      try {
+        await fetchStatus();
+        const res = await apiFetch("/orders/" + id + "/next-station", { method: "PATCH" });
+        const data = await res.json();
+        if (res.ok) {
+          log.style.background = "var(--success-bg)";
+          log.style.color = "var(--success-text)";
+          log.style.borderColor = "#bfdbfe";
+          const from = data.fromStatus ? (STATUS_LABELS[data.fromStatus] || data.fromStatus) : "Bilinmiyor";
+          const to = data.toStatus ? (STATUS_LABELS[data.toStatus] || data.toStatus) : (STATUS_LABELS[data.nextStation] || data.nextStation);
+          log.textContent = `Başarılı! Sipariş #${id} ilerletildi: ${from} → ${to}`;
+          meta.innerHTML = `Mevcut Durum: <span class="pill pill-ok">${to}</span>`;
+          renderProgress(data.toStatus || data.nextStation);
+
+          // Log kaydet
+          saveLog(
+            "Saha Terminali - İlerletildi",
+            id,
+            `${from} → ${to}`,
+            "ileri"
+          );
+        } else {
+          log.style.background = "var(--danger-bg)";
+          log.style.color = "var(--danger)";
+          log.style.borderColor = "#fecaca";
+          log.textContent = "Hata: " + (data.error || "İşlem reddedildi.");
+        }
+      } catch (e) { log.textContent = "Bağlantı hatası!"; }
+    }
+  </script>
+</body>
+</html>
